@@ -81,7 +81,7 @@ async function excelAktar() {
         { header: 'Kumaş Bedeli', key: 'kumas_bedeli', width: 14 },
         { header: 'Aksesuar Bedeli', key: 'aksesuar_bedeli', width: 14 },
         { header: 'İşçilik Bedeli', key: 'iscilik_bedeli', width: 14 },
-        { header: 'Baskı/Nakış/Yıkama', key: 'baski_nakis_yikama', width: 14 },
+        { header: 'Baskı/Nakış/Yıkama/Test', key: 'baski_nakis_yikama', width: 14 },
         { header: 'Satış Toplam', key: 'satis_toplam', width: 14 },
         { header: 'Termin', key: 'termin', width: 12 },
         { header: 'Excel Dosya', key: 'excel_dosya', width: 20 },
