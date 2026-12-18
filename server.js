@@ -236,6 +236,15 @@ try { db.exec('ALTER TABLE gerceklesen ADD COLUMN paketleme_bedeli REAL DEFAULT 
 try { db.exec('ALTER TABLE gerceklesen ADD COLUMN nakliye_bedeli REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE gerceklesen ADD COLUMN paketleme_cari_id INTEGER'); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE gerceklesen ADD COLUMN nakliye_cari_id INTEGER'); } catch (e) { /* zaten var */ }
+try { db.exec("ALTER TABLE gerceklesen ADD COLUMN nakliye_detay TEXT DEFAULT '[]'"); } catch (e) { /* zaten var */ }
+
+// Eski "nakliye" alanı aslında hammaliye olduğu için kolonları hammaliye_* olarak taşı (mevcut veri korunur).
+try { db.exec('ALTER TABLE gerceklesen RENAME COLUMN nakliye_bedeli TO hammaliye_bedeli'); } catch (e) { /* zaten taşınmış */ }
+try { db.exec("ALTER TABLE gerceklesen RENAME COLUMN nakliye_detay TO hammaliye_detay"); } catch (e) { /* zaten taşınmış */ }
+
+// Yeni nakliye (taşımacılık) alanı
+try { db.exec('ALTER TABLE gerceklesen ADD COLUMN nakliye_bedeli REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
+try { db.exec("ALTER TABLE gerceklesen ADD COLUMN nakliye_detay TEXT DEFAULT '[]'"); } catch (e) { /* zaten var */ }
 
 // --- ödeme planı tablosu ---
 db.exec(`
@@ -287,6 +296,40 @@ db.exec(`
 try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN gelen_detay TEXT DEFAULT \'[]\''); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN birim_fiyat REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN renk TEXT DEFAULT \'\''); } catch (e) { /* zaten var */ }
+// migration: aksesuar miktar hesabı (adet / birim gider / fire) + sipariş geçildi işareti
+try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN adet REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
+try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN birim_gider REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
+try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN fire REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
+try { db.exec('ALTER TABLE aksesuar_takip ADD COLUMN siparis_gecildi TEXT DEFAULT \'\''); } catch (e) { /* zaten var */ }
+
+// backfill: yeni kolonlar için eski veriyi koru — adet'i modelin (kumaş) adedinden doldur,
+// birim_gider'i de eski sipariş miktarı / adet olacak şekilde ayarla (fire 0), böylece hesap aynı kalır.
+try {
+  db.prepare(`
+    UPDATE aksesuar_takip
+    SET adet = COALESCE((SELECT MAX(k.adet) FROM kumas_takip k WHERE k.siparis_id = aksesuar_takip.siparis_id AND COALESCE(k.renk,'') = COALESCE(aksesuar_takip.renk,'')), 0)
+    WHERE COALESCE(adet,0) = 0
+  `).run();
+  db.prepare(`
+    UPDATE aksesuar_takip
+    SET birim_gider = ROUND(siparis_adet * 1.0 / adet, 4)
+    WHERE COALESCE(birim_gider,0) = 0 AND COALESCE(siparis_adet,0) > 0 AND COALESCE(adet,0) > 0
+  `).run();
+} catch (e) { /* backfill hatası yok sayılır */ }
+
+// --- tanımlı aksesuar kataloğu (siparişlerde listeden seçim için) ---
+db.exec(`
+  CREATE TABLE IF NOT EXISTS aksesuar_tanim (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ad TEXT NOT NULL UNIQUE,
+    kdv_oran REAL DEFAULT 0,
+    birim_fiyat REAL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  )
+`);
+// migration: tanımlı aksesuara KDV oranı ve varsayılan birim fiyat
+try { db.exec('ALTER TABLE aksesuar_tanim ADD COLUMN kdv_oran REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
+try { db.exec('ALTER TABLE aksesuar_tanim ADD COLUMN birim_fiyat REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
 
 // --- kumaş takip tablosu ---
 db.exec(`
@@ -1595,10 +1638,14 @@ app.post('/api/siparisler/:id/aksesuar', (req, res) => {
   const { aksesuar_adi, siparis_adet, gelen_adet, birim_fiyat, notlar, fatura, renk } = req.body;
   if (!aksesuar_adi) return res.status(400).json({ hata: t(getLang(req), 'aksesuarRequired') });
 
+  // modelin adedi (aynı renkteki kumaş adedi) → "adet" kolonuna otomatik doldur
+  const model = db.prepare('SELECT COALESCE(MAX(adet),0) AS adet FROM kumas_takip WHERE siparis_id = ? AND COALESCE(renk,\'\') = ?').get(req.params.id, renk || '');
+  const adet = model ? (model.adet || 0) : 0;
+
   const info = db.prepare(`
-    INSERT INTO aksesuar_takip (siparis_id, aksesuar_adi, siparis_adet, gelen_adet, birim_fiyat, notlar, fatura, gelen_detay, renk)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(req.params.id, aksesuar_adi, siparis_adet || 0, gelen_adet || 0, birim_fiyat || 0, notlar || '', fatura || '', '[]', renk || '');
+    INSERT INTO aksesuar_takip (siparis_id, aksesuar_adi, siparis_adet, gelen_adet, birim_fiyat, notlar, fatura, gelen_detay, renk, adet, birim_gider, fire, siparis_gecildi)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(req.params.id, aksesuar_adi, siparis_adet || 0, gelen_adet || 0, birim_fiyat || 0, notlar || '', fatura || '', '[]', renk || '', adet, 0, 0, '');
 
   res.status(201).json({ id: info.lastInsertRowid, mesaj: t(getLang(req), 'aksesuarCreated') });
 });
@@ -1681,7 +1728,7 @@ function gerceklesenAksesuarSenkron(siparisId) {
 
 // aksesuar güncelle
 app.put('/api/aksesuar/:id', (req, res) => {
-  const { aksesuar_adi, siparis_adet, birim_fiyat, notlar, gelen_detay } = req.body;
+  const { aksesuar_adi, siparis_adet, birim_fiyat, notlar, gelen_detay, adet, birim_gider, fire, siparis_gecildi } = req.body;
   if (!aksesuar_adi) return res.status(400).json({ hata: t(getLang(req), 'aksesuarRequired') });
 
   const eski = db.prepare('SELECT * FROM aksesuar_takip WHERE id = ?').get(req.params.id);
@@ -1698,9 +1745,16 @@ app.put('/api/aksesuar/:id', (req, res) => {
     }
   } catch(e) { detayJson = gelen_detay || '[]'; }
 
+  const yeniAdet = adet !== undefined ? (parseFloat(adet) || 0) : (parseFloat(eski.adet) || 0);
+  const yeniBirimGider = birim_gider !== undefined ? (parseFloat(birim_gider) || 0) : (parseFloat(eski.birim_gider) || 0);
+  const yeniFire = fire !== undefined ? (parseFloat(fire) || 0) : (parseFloat(eski.fire) || 0);
+  // sipariş miktarı = adet × birim gider × (1 + fire/100)
+  const hesaplananSiparis = Math.round(yeniAdet * yeniBirimGider * (1 + yeniFire / 100) * 100) / 100;
+  const yeniSiparisGecildi = siparis_gecildi !== undefined ? (siparis_gecildi ? '✓' : '') : (eski.siparis_gecildi || '');
+
   db.prepare(`
-    UPDATE aksesuar_takip SET aksesuar_adi=?, siparis_adet=?, gelen_adet=?, birim_fiyat=?, notlar=?, gelen_detay=? WHERE id=?
-  `).run(aksesuar_adi, siparis_adet || 0, gelenAdet, birim_fiyat !== undefined ? birim_fiyat : (eski.birim_fiyat || 0), notlar || '', detayJson, req.params.id);
+    UPDATE aksesuar_takip SET aksesuar_adi=?, siparis_adet=?, gelen_adet=?, birim_fiyat=?, notlar=?, gelen_detay=?, adet=?, birim_gider=?, fire=?, siparis_gecildi=? WHERE id=?
+  `).run(aksesuar_adi, hesaplananSiparis, gelenAdet, birim_fiyat !== undefined ? birim_fiyat : (eski.birim_fiyat || 0), notlar || '', detayJson, yeniAdet, yeniBirimGider, yeniFire, yeniSiparisGecildi, req.params.id);
 
   // cari senkron: aksesuar sevkiyat faturaları → borç
   let aksDetayArr = [];
@@ -1736,6 +1790,48 @@ app.delete('/api/aksesuar/:id', (req, res) => {
   db.prepare('DELETE FROM aksesuar_takip WHERE id = ?').run(req.params.id);
   cariSenkron('aksesuar:' + req.params.id + ':', []);
   gerceklesenAksesuarSenkron(eski.siparis_id);
+  res.json({ mesaj: t(getLang(req), 'aksesuarDeleted') });
+});
+
+// --- TANIMLI AKSESUAR KATALOĞU ---
+
+// tüm tanımlı aksesuarları listele
+app.get('/api/aksesuar-tanim', (req, res) => {
+  const rows = db.prepare('SELECT * FROM aksesuar_tanim ORDER BY ad COLLATE NOCASE ASC').all();
+  res.json(rows);
+});
+
+// yeni tanımlı aksesuar ekle
+app.post('/api/aksesuar-tanim', (req, res) => {
+  const ad = (req.body.ad || '').trim();
+  if (!ad) return res.status(400).json({ hata: t(getLang(req), 'aksesuarRequired') });
+  const mevcut = db.prepare('SELECT id FROM aksesuar_tanim WHERE ad = ? COLLATE NOCASE').get(ad);
+  if (mevcut) return res.status(409).json({ hata: 'Bu aksesuar zaten tanımlı.' });
+  const kdv_oran = parseFloat(req.body.kdv_oran) || 0;
+  const birim_fiyat = parseFloat(req.body.birim_fiyat) || 0;
+  const info = db.prepare('INSERT INTO aksesuar_tanim (ad, kdv_oran, birim_fiyat) VALUES (?, ?, ?)').run(ad, kdv_oran, birim_fiyat);
+  res.status(201).json({ id: info.lastInsertRowid, ad, kdv_oran, birim_fiyat });
+});
+
+// tanımlı aksesuar güncelle
+app.put('/api/aksesuar-tanim/:id', (req, res) => {
+  const eski = db.prepare('SELECT * FROM aksesuar_tanim WHERE id = ?').get(req.params.id);
+  if (!eski) return res.status(404).json({ hata: t(getLang(req), 'aksesuarNotFound') });
+  const ad = (req.body.ad !== undefined ? String(req.body.ad).trim() : eski.ad);
+  if (!ad) return res.status(400).json({ hata: t(getLang(req), 'aksesuarRequired') });
+  const mevcut = db.prepare('SELECT id FROM aksesuar_tanim WHERE ad = ? COLLATE NOCASE AND id != ?').get(ad, req.params.id);
+  if (mevcut) return res.status(409).json({ hata: 'Bu aksesuar zaten tanımlı.' });
+  const kdv_oran = req.body.kdv_oran !== undefined ? (parseFloat(req.body.kdv_oran) || 0) : (eski.kdv_oran || 0);
+  const birim_fiyat = req.body.birim_fiyat !== undefined ? (parseFloat(req.body.birim_fiyat) || 0) : (eski.birim_fiyat || 0);
+  db.prepare('UPDATE aksesuar_tanim SET ad = ?, kdv_oran = ?, birim_fiyat = ? WHERE id = ?').run(ad, kdv_oran, birim_fiyat, req.params.id);
+  res.json({ mesaj: t(getLang(req), 'aksesuarUpdated') });
+});
+
+// tanımlı aksesuar sil
+app.delete('/api/aksesuar-tanim/:id', (req, res) => {
+  const eski = db.prepare('SELECT * FROM aksesuar_tanim WHERE id = ?').get(req.params.id);
+  if (!eski) return res.status(404).json({ hata: t(getLang(req), 'aksesuarNotFound') });
+  db.prepare('DELETE FROM aksesuar_tanim WHERE id = ?').run(req.params.id);
   res.json({ mesaj: t(getLang(req), 'aksesuarDeleted') });
 });
 
@@ -2352,7 +2448,7 @@ app.post('/api/gerceklesen', (req, res) => {
 app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) => {
   const { musteri_adi, firma_adi, urun_aciklamasi, fiyat, para_birimi, miktar,
           kesim_adedi, yuklenen_adet, ikinci_kalite, kumas_bedeli, aksesuar_bedeli, iscilik_bedeli, satis_toplam, termin,
-          yuklenen_adet_detay, satis_toplam_detay, kumas_bedeli_detay, aksesuar_bedeli_detay, iscilik_bedeli_detay, baski_nakis_yikama, baski_nakis_yikama_detay, paketleme_malzeme_detay, paketleme_bedeli, nakliye_bedeli } = req.body;
+          yuklenen_adet_detay, satis_toplam_detay, kumas_bedeli_detay, aksesuar_bedeli_detay, iscilik_bedeli_detay, baski_nakis_yikama, baski_nakis_yikama_detay, paketleme_malzeme_detay, paketleme_bedeli, hammaliye_bedeli, hammaliye_detay, nakliye_bedeli, nakliye_detay } = req.body;
 
   if (!musteri_adi || !urun_aciklamasi || fiyat == null) {
     return res.status(400).json({ hata: t(getLang(req), 'fiyatRequired') });
@@ -2371,7 +2467,17 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
     excelYolu = 'uploads/' + excelAdi;
   }
 
-  const nakliyeCari = req.body.nakliye_cari_id ? parseInt(req.body.nakliye_cari_id) : null;
+  // hammaliye çok satırlı fatura girişi: her satır kendi carisi, belge no, tarih ve KDV'sini taşır
+  let hamArr = [];
+  try { hamArr = typeof hammaliye_detay === 'string' ? JSON.parse(hammaliye_detay) : (hammaliye_detay || []); } catch(e) { hamArr = []; }
+  if (!Array.isArray(hamArr)) hamArr = [];
+  const hamDetayJson = JSON.stringify(hamArr);
+
+  // nakliye (taşımacılık) çok satırlı fatura girişi: her satır kendi carisi, belge no, tarih ve KDV'sini taşır
+  let nakArr = [];
+  try { nakArr = typeof nakliye_detay === 'string' ? JSON.parse(nakliye_detay) : (nakliye_detay || []); } catch(e) { nakArr = []; }
+  if (!Array.isArray(nakArr)) nakArr = [];
+  const nakDetayJson = JSON.stringify(nakArr);
 
   // paketleme malzeme tüketimi (stoktan) → paketleme bedelini hesapla
   let pakDetayArr = [];
@@ -2398,7 +2504,7 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
     UPDATE gerceklesen
     SET musteri_adi=?, firma_adi=?, urun_aciklamasi=?, fiyat=?, para_birimi=?, miktar=?,
         kesim_adedi=?, yuklenen_adet=?, ikinci_kalite=?, kumas_bedeli=?, aksesuar_bedeli=?, iscilik_bedeli=?, satis_toplam=?, termin=?, excel_dosya=?,
-        yuklenen_adet_detay=?, satis_toplam_detay=?, kumas_bedeli_detay=?, aksesuar_bedeli_detay=?, iscilik_bedeli_detay=?, baski_nakis_yikama=?, baski_nakis_yikama_detay=?, paketleme_bedeli=?, paketleme_malzeme_detay=?, nakliye_bedeli=?, nakliye_cari_id=?
+        yuklenen_adet_detay=?, satis_toplam_detay=?, kumas_bedeli_detay=?, aksesuar_bedeli_detay=?, iscilik_bedeli_detay=?, baski_nakis_yikama=?, baski_nakis_yikama_detay=?, paketleme_bedeli=?, paketleme_malzeme_detay=?, hammaliye_bedeli=?, hammaliye_detay=?, nakliye_bedeli=?, nakliye_detay=?
     WHERE id=?
   `).run(
     musteri_adi,
@@ -2425,8 +2531,10 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
     baski_nakis_yikama_detay || '[]',
     paketlemeBedeli,
     pakDetayJson,
+    hammaliye_bedeli || 0,
+    hamDetayJson,
     nakliye_bedeli || 0,
-    nakliyeCari,
+    nakDetayJson,
     req.params.id
   );
 
@@ -2448,7 +2556,9 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
   if (!Array.isArray(satisArr)) satisArr = [];
   satisArr.forEach((d, i) => gEntries.push({ kaynak: gkaynak + 'satis:' + i, tur: 'alacak', cari_id: d.cari_id, tutar: ((parseFloat(d.deger) || 0) + (parseFloat(d.kdv) || 0)) || (parseFloat(d.vergi_dahil) || 0), tarih: d.tarih || '', aciklama: 'Satış' + (d.aciklama ? ' - ' + d.aciklama : ''), belge_no: d.belge_no || '', model: urun_aciklamasi || '' }));
 
-  gEntries.push({ kaynak: gkaynak + 'nakliye', cari_id: nakliyeCari, tutar: nakliye_bedeli, aciklama: 'Nakliye', belge_no: '', model: urun_aciklamasi || '' });
+  hamArr.forEach((d, i) => gEntries.push({ kaynak: gkaynak + 'hammaliye:' + i, cari_id: d.cari_id, tutar: ((parseFloat(d.deger) || 0) + (parseFloat(d.kdv) || 0)) || (parseFloat(d.vergi_dahil) || 0), tarih: d.tarih || '', aciklama: 'Hammaliye' + (d.aciklama ? ' - ' + d.aciklama : ''), belge_no: d.belge_no || '', model: urun_aciklamasi || '' }));
+
+  nakArr.forEach((d, i) => gEntries.push({ kaynak: gkaynak + 'nakliye:' + i, cari_id: d.cari_id, tutar: ((parseFloat(d.deger) || 0) + (parseFloat(d.kdv) || 0)) || (parseFloat(d.vergi_dahil) || 0), tarih: d.tarih || '', aciklama: 'Nakliye' + (d.aciklama ? ' - ' + d.aciklama : ''), belge_no: d.belge_no || '', model: urun_aciklamasi || '' }));
 
   cariSenkron(gkaynak, gEntries);
 

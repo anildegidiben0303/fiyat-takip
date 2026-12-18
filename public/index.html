@@ -1481,7 +1481,7 @@
           </div>
           <div>
             <label>✂️ Kesim Adedi</label>
-            <input type="number" name="gerceklesenEditKesimAdedi" value="0" min="0" onchange="paketlemeNakliyeHesapla()">
+            <input type="number" name="gerceklesenEditKesimAdedi" value="0" min="0">
           </div>
           <div class="full" style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
             <label>📦 Yüklenen Adet</label>
@@ -1543,18 +1543,18 @@
             <button type="button" class="btn-outline btn-sm" onclick="paketlemeMalzemeEkle()" style="margin-top:6px;">+ Malzeme Ekle</button>
           </div>
           <div class="full" style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
-            <label>🚚 Nakliye</label>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <span style="white-space:nowrap;">Birim Fiyat: ₺</span>
-              <input type="number" id="nakliyeBirimFiyat" value="2.00" step="0.01" min="0" style="width:80px;" oninput="paketlemeNakliyeHesapla()">
-              <span style="white-space:nowrap;">×</span>
-              <span style="white-space:nowrap;" id="nakliyeAdet">0 adet</span>
-              <span style="white-space:nowrap;">=</span>
-              <input type="hidden" name="gerceklesenEditNakliyeBedeli" value="0">
-              <span style="font-weight:700;font-size:16px;color:#059669;" id="nakliyeToplam">₺ 0,00</span>
-              <span style="white-space:nowrap;margin-left:8px;">Cari:</span>
-              <select id="nakliyeCari" style="flex:1;min-width:160px;max-width:240px;padding:4px 6px;border:1px solid #e2e8f0;border-radius:4px;font-size:12px;"></select>
-            </div>
+            <label>📦 Hammaliye</label>
+            <input type="hidden" name="gerceklesenEditHammaliyeBedeli" value="0">
+            <div style="font-weight:700;font-size:16px;color:#059669;margin-bottom:6px;" id="hammaliyeBedeliToplam">₺ 0,00</div>
+            <div id="hammaliyeBedeliDetayList" style="display:flex;flex-direction:column;gap:4px;"></div>
+            <button type="button" class="btn-outline btn-sm" onclick="detayEkle('hammaliye')" style="margin-top:6px;">+ Ekle</button>
+          </div>
+          <div class="full" style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
+            <label>🚚 Nakliye (Taşımacılık)</label>
+            <input type="hidden" name="gerceklesenEditNakliyeBedeli" value="0">
+            <div style="font-weight:700;font-size:16px;color:#059669;margin-bottom:6px;" id="nakliyeBedeliToplam">₺ 0,00</div>
+            <div id="nakliyeBedeliDetayList" style="display:flex;flex-direction:column;gap:4px;"></div>
+            <button type="button" class="btn-outline btn-sm" onclick="detayEkle('nakliye')" style="margin-top:6px;">+ Ekle</button>
           </div>
           <div class="full" style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
             <label>📥 Excel Yükle</label>
@@ -1941,25 +1941,52 @@
     <div class="modal-body" style="flex:1;overflow-y:auto;">
       <input type="hidden" id="aksesuarSiparisId">
       <p style="font-size:13px;color:#475569;margin-bottom:12px;" id="aksesuarModelAdi"></p>
-      <!-- aksesuar listesi -->
-      <div style="overflow-x:auto;margin-bottom:12px;">
-        <table style="width:100%;font-size:13px;" id="aksesuarTable">
-          <thead>
-            <tr>
-              <th>Aksesuar</th>
-              <th style="width:60px;">Sip.Miktar</th>
-              <th style="width:80px;">Birim Fiyat</th>
-              <th style="width:70px;">Gelen</th>
-              <th>Not</th>
-              <th style="width:30px;"></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div id="aksesuarBosMesaj" style="text-align:center;color:#94a3b8;padding:16px;">Henüz aksesuar eklenmedi.</div>
 
-      <button class="btn-outline btn-sm" onclick="aksesuarYeniEkle()" style="width:100%;">+ Yeni Aksesuar Ekle</button>
+      <!-- alt sekmeler -->
+      <div style="display:flex;gap:4px;margin-bottom:12px;border-bottom:2px solid #e2e8f0;">
+        <button type="button" id="aksesuarAltTabListe" class="btn-outline btn-sm" onclick="aksesuarAltTab('liste')" style="border-bottom:none;border-radius:6px 6px 0 0;background:#fff;border-color:#e2e8f0;">📋 Aksesuar Listesi</button>
+        <button type="button" id="aksesuarAltTabTanim" class="btn-outline btn-sm" onclick="aksesuarAltTab('tanim')" style="border-bottom:none;border-radius:6px 6px 0 0;background:transparent;border-color:#e2e8f0;">🧷 Tanımlı Aksesuarlar</button>
+      </div>
+
+      <!-- liste alt sekmesi -->
+      <div id="aksesuarAltListe">
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <select id="aksesuarYeniSecim" style="flex:1;border:1px solid #e2e8f0;padding:7px 9px;font-size:14px;border-radius:4px;background:#fff;"><option value="">-- Aksesuar seç --</option></select>
+          <button class="btn-primary btn-sm" onclick="aksesuarYeniEkle()">+ Ekle</button>
+        </div>
+        <!-- aksesuar listesi -->
+        <div style="overflow-x:auto;margin-bottom:12px;">
+          <table style="width:100%;font-size:13px;" id="aksesuarTable">
+            <thead>
+              <tr>
+                <th>Aksesuar</th>
+                <th style="width:70px;">Adet</th>
+                <th style="width:80px;">Birim Gider</th>
+                <th style="width:60px;">Fire %</th>
+                <th style="width:90px;">Sipariş Miktarı</th>
+                <th style="width:80px;">Birim Fiyat</th>
+                <th style="width:70px;">Gelen</th>
+                <th style="width:44px;" title="Sipariş Geçildi">Sip.Geçti</th>
+                <th>Not</th>
+                <th style="width:30px;"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="aksesuarBosMesaj" style="text-align:center;color:#94a3b8;padding:16px;">Henüz aksesuar eklenmedi.</div>
+      </div>
+
+      <!-- tanım alt sekmesi -->
+      <div id="aksesuarAltTanim" style="display:none;">
+        <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" id="aksesuarTanimYeniAd" placeholder="Yeni aksesuar adı" style="flex:2;min-width:180px;border:1px solid #e2e8f0;padding:7px 9px;font-size:14px;border-radius:4px;">
+          <input type="number" id="aksesuarTanimYeniKdv" placeholder="KDV %" step="0.01" min="0" style="flex:1;min-width:90px;border:1px solid #e2e8f0;padding:7px 9px;font-size:14px;border-radius:4px;text-align:center;">
+          <input type="number" id="aksesuarTanimYeniFiyat" placeholder="Birim fiyat ₺" step="0.01" min="0" style="flex:1;min-width:110px;border:1px solid #e2e8f0;padding:7px 9px;font-size:14px;border-radius:4px;text-align:center;">
+          <button class="btn-primary btn-sm" onclick="aksesuarTanimEkle()">+ Ekle</button>
+        </div>
+        <div id="aksesuarTanimList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -3276,16 +3303,6 @@ document.getElementById('gerceklesenEditModal').addEventListener('click', functi
   if (e.target === this) closeGerceklesenEditModal();
 });
 
-// Nakliye hesaplama (kesim adedi × birim fiyat) — paketleme artık malzeme stokundan
-function paketlemeNakliyeHesapla() {
-  var kesimAdedi = parseInt(document.querySelector('[name="gerceklesenEditKesimAdedi"]').value) || 0;
-  var nkBirim = parseFloat(document.getElementById('nakliyeBirimFiyat').value) || 0;
-  var nkToplam = kesimAdedi * nkBirim;
-  document.getElementById('nakliyeAdet').textContent = kesimAdedi + ' adet';
-  document.getElementById('nakliyeToplam').textContent = '₺ ' + formatPara(nkToplam);
-  document.querySelector('[name="gerceklesenEditNakliyeBedeli"]').value = nkToplam;
-}
-
 // ==============================
 // Toast
 // ==============================
@@ -3357,6 +3374,16 @@ function sevkiyatKdvOtomatik(el, oran, tevkifat) {
   const kdv = Math.round(net * 100) / 100;
   if (kdvInput) kdvInput.value = kdv;
   sevkiyatVergiGuncelle(el);
+}
+
+// Aksesuar sevkiyatında "Tutar" girilince, o aksesuarın tanımlı KDV oranına göre KDV'yi otomatik hesaplar.
+// KDV oranı tanımlı değilse (0) sadece "KDV Dahil" toplamını günceller, elle girilen KDV'ye dokunmaz.
+function aksesuarSevkiyatKdvAuto(el, kdvOran) {
+  if (kdvOran > 0) {
+    sevkiyatKdvOtomatik(el, kdvOran, 0);
+  } else {
+    sevkiyatVergiGuncelle(el);
+  }
 }
 
 // Gerçekleşen gider kalemindeki "KDV Dahil" değerini değer + kdv olarak günceller
@@ -4128,7 +4155,156 @@ async function openAksesuarModal(siparisId, modelAdi, renk) {
   document.getElementById('aksesuarSiparisId').value = siparisId;
   document.getElementById('aksesuarModelAdi').textContent = t('common.model') + ': ' + modelAdi + (window._aksesuarRenk ? ' — Renk: ' + window._aksesuarRenk : '');
   document.getElementById('aksesuarModal').classList.add('show');
-  await loadAksesuarList(siparisId);
+  await loadAksesuarTanimlar();
+  aksesuarAltTab('liste');
+}
+
+// aksesuar alt sekme geçişi
+function aksesuarAltTab(which) {
+  const listeEl = document.getElementById('aksesuarAltListe');
+  const tanimEl = document.getElementById('aksesuarAltTanim');
+  const btnListe = document.getElementById('aksesuarAltTabListe');
+  const btnTanim = document.getElementById('aksesuarAltTabTanim');
+  if (which === 'tanim') {
+    listeEl.style.display = 'none';
+    tanimEl.style.display = '';
+    btnListe.style.background = 'transparent';
+    btnTanim.style.background = '#fff';
+  } else {
+    listeEl.style.display = '';
+    tanimEl.style.display = 'none';
+    btnListe.style.background = '#fff';
+    btnTanim.style.background = 'transparent';
+    // listeyi tazele (tanımlı aksesuarlar güncellendiyse seçim kutuları da güncellensin)
+    const sipId = document.getElementById('aksesuarSiparisId').value;
+    if (sipId) loadAksesuarList(sipId);
+  }
+}
+
+// tanımlı aksesuarları yükle ve seçim kutularını doldur
+async function loadAksesuarTanimlar() {
+  try {
+    const rows = await apiFetch('/api/aksesuar-tanim').then(r => r.json());
+    window._aksesuarTanimlar = Array.isArray(rows) ? rows : [];
+  } catch(e) {
+    window._aksesuarTanimlar = window._aksesuarTanimlar || [];
+  }
+  renderAksesuarTanimlar();
+}
+
+// tanımlı aksesuar seçim kutuları için seçenek üretir
+function aksesuarTanimOptionsHTML(selectedAdi, includeEmpty) {
+  const list = window._aksesuarTanimlar || [];
+  const seen = {};
+  let opts = (includeEmpty === false) ? '' : '<option value="">-- Aksesuar seç --</option>';
+  list.forEach(function(t) {
+    seen[t.ad] = true;
+    opts += '<option value="' + escAttr(t.ad) + '"' + (t.ad === selectedAdi ? ' selected' : '') + '>' + esc(t.ad) + '</option>';
+  });
+  if (selectedAdi && !seen[selectedAdi]) {
+    opts += '<option value="' + escAttr(selectedAdi) + '" selected>' + esc(selectedAdi) + ' (tanımsız)</option>';
+  }
+  return opts;
+}
+
+// ada göre tanımlı aksesuarı bul (KDV oranı + varsayılan fiyat için)
+function aksesuarTanimByName(ad) {
+  const list = window._aksesuarTanimlar || [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].ad === ad) return list[i];
+  }
+  return null;
+}
+
+function renderAksesuarTanimlar() {
+  const secim = document.getElementById('aksesuarYeniSecim');
+  if (secim) secim.innerHTML = aksesuarTanimOptionsHTML('', true);
+
+  const kutu = document.getElementById('aksesuarTanimList');
+  if (!kutu) return;
+  const list = window._aksesuarTanimlar || [];
+  if (list.length === 0) {
+    kutu.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:16px;">Henüz tanımlı aksesuar yok.</div>';
+    return;
+  }
+  let html = '<div style="display:grid;grid-template-columns:1fr 84px 110px 36px;gap:6px;align-items:center;font-size:11px;color:#64748b;font-weight:600;padding:4px 0;">' +
+    '<span>Aksesuar</span><span style="text-align:center;">KDV %</span><span style="text-align:center;">Birim Fiyat</span><span></span></div>';
+  html += list.map(function(t) {
+    const kdv = (parseFloat(t.kdv_oran) || 0);
+    const fiyat = (parseFloat(t.birim_fiyat) || 0);
+    return '<div style="display:grid;grid-template-columns:1fr 84px 110px 36px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #f1f5f9;">' +
+      '<input type="text" value="' + escAttr(t.ad) + '" data-id="' + t.id + '" style="border:1px solid transparent;padding:6px 8px;font-size:14px;border-radius:4px;" ' +
+        'onfocus="this.style.border=\'1px solid #3b82f6\'" ' +
+        'onblur="this.style.border=\'1px solid transparent\';aksesuarTanimAlanGuncelle(' + t.id + ',\'ad\',this.value)" ' +
+        'onkeydown="if(event.key===\'Enter\'){this.blur();}">' +
+      '<input type="number" value="' + kdv + '" step="0.01" min="0" data-id="' + t.id + '" style="border:1px solid transparent;padding:6px 8px;font-size:14px;border-radius:4px;text-align:center;" ' +
+        'onfocus="this.style.border=\'1px solid #3b82f6\'" ' +
+        'onblur="this.style.border=\'1px solid transparent\';aksesuarTanimAlanGuncelle(' + t.id + ',\'kdv_oran\',this.value)">' +
+      '<input type="number" value="' + fiyat + '" step="0.01" min="0" data-id="' + t.id + '" style="border:1px solid transparent;padding:6px 8px;font-size:14px;border-radius:4px;text-align:center;" ' +
+        'onfocus="this.style.border=\'1px solid #3b82f6\'" ' +
+        'onblur="this.style.border=\'1px solid transparent\';aksesuarTanimAlanGuncelle(' + t.id + ',\'birim_fiyat\',this.value)">' +
+      '<button class="btn-danger btn-sm" onclick="aksesuarTanimSil(' + t.id + ')" title="Sil" style="font-size:12px;padding:4px 8px;">🗑</button>' +
+      '</div>';
+  }).join('');
+  kutu.innerHTML = html;
+}
+
+async function aksesuarTanimEkle() {
+  const adInput = document.getElementById('aksesuarTanimYeniAd');
+  const kdvInput = document.getElementById('aksesuarTanimYeniKdv');
+  const fiyatInput = document.getElementById('aksesuarTanimYeniFiyat');
+  const ad = (adInput.value || '').trim();
+  if (!ad) return alert('Lütfen aksesuar adı girin.');
+  try {
+    const res = await apiFetch('/api/aksesuar-tanim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ad, kdv_oran: parseFloat(kdvInput.value) || 0, birim_fiyat: parseFloat(fiyatInput.value) || 0 })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' }));
+      return alert('Hata: ' + err.hata);
+    }
+    adInput.value = '';
+    kdvInput.value = '';
+    fiyatInput.value = '';
+    await loadAksesuarTanimlar();
+    showToast('✅ Aksesuar tanımlandı');
+  } catch(e) { alert('Eklenemedi: ' + e.message); }
+}
+
+async function aksesuarTanimAlanGuncelle(id, field, value) {
+  const body = {};
+  if (field === 'ad') {
+    const ad = (value || '').trim();
+    if (!ad) return loadAksesuarTanimlar();
+    body.ad = ad;
+  } else if (field === 'kdv_oran' || field === 'birim_fiyat') {
+    body[field] = parseFloat(value) || 0;
+  } else {
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/aksesuar-tanim/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' }));
+      alert('Hata: ' + err.hata);
+    }
+    await loadAksesuarTanimlar();
+  } catch(e) { console.error('Güncellenemedi:', e); }
+}
+
+async function aksesuarTanimSil(id) {
+  if (!confirm('Bu tanımlı aksesuarı silmek istediğine emin misin?')) return;
+  try {
+    await apiFetch('/api/aksesuar-tanim/' + id, { method: 'DELETE' });
+    await loadAksesuarTanimlar();
+    showToast('🗑 Aksesuar tanımı silindi');
+  } catch(e) { alert('Silinemedi: ' + e.message); }
 }
 
 function closeAksesuarModal() {
@@ -4162,15 +4338,23 @@ async function loadAksesuarList(siparisId) {
       try { detaylar = typeof a.gelen_detay === 'string' ? JSON.parse(a.gelen_detay) : (a.gelen_detay || []); } catch(e) { detaylar = []; }
       if (!Array.isArray(detaylar)) detaylar = [];
 
+      // tanımlı aksesuarın KDV oranı (fatura girişinde otomatik KDV hesabı için)
+      const aksTan = aksesuarTanimByName(a.aksesuar_adi);
+      const aksKdvOran = (aksTan && parseFloat(aksTan.kdv_oran)) || 0;
+
       // ana satır
       const tr = document.createElement('tr');
       tr.style.background = '#f8fafc';
       tr.innerHTML = `
-        <td><input type="text" value="${escAttr(a.aksesuar_adi)}" data-id="${a.id}" data-field="aksesuar_adi" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:15px;font-weight:600;border-radius:4px;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'aksesuar_adi',this.value)"></td>
-        <td><input type="number" value="${a.siparis_adet || 0}" data-id="${a.id}" data-field="siparis_adet" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:15px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'siparis_adet',this.value)"></td>
-        <td><input type="number" value="${a.birim_fiyat || 0}" step="0.01" data-id="${a.id}" data-field="birim_fiyat" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:15px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'birim_fiyat',this.value)"></td>
+        <td style="padding:7px 9px;font-size:15px;font-weight:600;">${esc(a.aksesuar_adi)}</td>
+        <td><input type="number" value="${kumasInputVal(a.adet)}" step="1" data-id="${a.id}" data-field="adet" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:14px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'adet',this.value)"></td>
+        <td><input type="number" value="${kumasInputVal(a.birim_gider)}" step="0.0001" data-id="${a.id}" data-field="birim_gider" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:14px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'birim_gider',this.value)"></td>
+        <td><input type="number" value="${kumasInputVal(a.fire)}" step="0.01" data-id="${a.id}" data-field="fire" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:14px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'fire',this.value)"></td>
+        <td style="text-align:center;font-weight:700;color:#7c3aed;font-size:14px;white-space:nowrap;" title="${formatKumas(a.siparis_adet || 0)}">${formatKumas(a.siparis_adet || 0)}</td>
+        <td><input type="number" value="${a.birim_fiyat || 0}" step="0.01" data-id="${a.id}" data-field="birim_fiyat" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:14px;font-weight:600;border-radius:4px;text-align:center;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'birim_fiyat',this.value)"></td>
         <td style="text-align:center;font-weight:700;color:#059669;font-size:16px;">${a.gelen_adet || 0}</td>
-        <td><input type="text" value="${escAttr(a.notlar || '')}" data-id="${a.id}" data-field="notlar" placeholder="-" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:15px;font-weight:600;border-radius:4px;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'notlar',this.value)"></td>
+        <td style="text-align:center;"><input type="checkbox" ${a.siparis_gecildi ? 'checked' : ''} onchange="aksesuarAlanGuncelle(${a.id},'siparis_gecildi',this.checked?'✓':'')" title="Sipariş Geçildi" style="width:18px;height:18px;cursor:pointer;vertical-align:middle;"></td>
+        <td><input type="text" value="${escAttr(a.notlar || '')}" data-id="${a.id}" data-field="notlar" placeholder="-" style="width:100%;border:1px solid transparent;padding:7px 9px;font-size:14px;font-weight:600;border-radius:4px;" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid transparent';aksesuarAlanGuncelle(${a.id},'notlar',this.value)"></td>
         <td style="white-space:nowrap;">
           <button class="btn-outline btn-sm" onclick="aksesuarSevkiyatEkle(${a.id})" title="Sevkiyat Ekle" style="font-size:12px;padding:4px 10px;">+</button>
           <button class="btn-danger btn-sm" onclick="aksesuarSil(${a.id})" style="font-size:12px;padding:4px 10px;" title="Sil">🗑</button>
@@ -4184,7 +4368,7 @@ async function loadAksesuarList(siparisId) {
         const headSub = document.createElement('tr');
         headSub.style.background = '#fff';
         headSub.innerHTML = `
-          <td colspan="3" style="font-size:10px;color:#64748b;font-weight:600;padding:2px 5px;">Açıklama</td>
+          <td colspan="6" style="font-size:10px;color:#64748b;font-weight:600;padding:2px 5px;">Açıklama</td>
           <td style="font-size:10px;color:#64748b;font-weight:600;padding:2px 5px;text-align:center;">Miktar</td>
           <td style="font-size:10px;color:#64748b;font-weight:600;padding:2px 5px;">Belge No</td>
           <td style="font-size:10px;color:#64748b;font-weight:600;padding:2px 5px;">Fatura Tarihi</td>
@@ -4201,13 +4385,13 @@ async function loadAksesuarList(siparisId) {
         sub.setAttribute('data-aksesuar-id', a.id);
         sub.style.background = '#f0fdf4';
         sub.innerHTML = `
-          <td colspan="3"><input type="text" value="${escAttr(d.aciklama || '')}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
+          <td colspan="6"><input type="text" value="${escAttr(d.aciklama || '')}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
           <td><input type="number" value="${d.adet || 0}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:center;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
           <td><input type="text" value="${escAttr(d.fatura || '')}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
           <td><input type="date" value="${escAttr(d.tarih || '')}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
           <td>${cariSelectHTML(d.cari_id, 'aksesuarSevkiyatGuncelle(' + a.id + ')')}</td>
-          <td><input type="number" class="sv-tutar" value="${d.tutar || 0}" step="0.01" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:center;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" oninput="sevkiyatVergiGuncelle(this)" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
-          <td><input type="number" class="sv-kdv" value="${d.kdv || ''}" step="0.01" min="0" placeholder="KDV" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:center;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" oninput="sevkiyatVergiGuncelle(this)" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
+          <td><input type="number" class="sv-tutar" value="${d.tutar || 0}" step="0.01" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:center;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" oninput="aksesuarSevkiyatKdvAuto(this, ${aksKdvOran})" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
+          <td><input type="number" class="sv-kdv" value="${d.kdv || ''}" step="0.01" min="0" placeholder="KDV" title="${aksKdvOran > 0 ? 'KDV %' + aksKdvOran + ' (otomatik)' : 'KDV'}" style="width:100%;border:1px solid #bbf7d0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:center;background:#f0fdf4;" onchange="aksesuarSevkiyatGuncelle(${a.id})" oninput="sevkiyatVergiGuncelle(this)" onfocus="this.style.border='1px solid #3b82f6'" onblur="this.style.border='1px solid #bbf7d0'"></td>
           <td class="sv-vergi" style="text-align:center;font-weight:700;color:#059669;font-size:12px;white-space:nowrap;">${formatPara((parseFloat(d.tutar)||0) + (parseFloat(d.kdv)||0))}</td>
           <td><button class="btn-danger btn-sm" onclick="aksesuarSevkiyatSil(${a.id}, ${di})" style="font-size:11px;padding:2px 6px;" title="Sil">✕</button></td>
         `;
@@ -4252,29 +4436,60 @@ async function aksesuarAlanGuncelle(id, field, value) {
     if (!a || a.hata) return;
     const body = {
       aksesuar_adi: a.aksesuar_adi,
-      siparis_adet: a.siparis_adet || 0,
+      adet: a.adet || 0,
+      birim_gider: a.birim_gider || 0,
+      fire: a.fire || 0,
       birim_fiyat: a.birim_fiyat || 0,
       notlar: a.notlar || '',
+      siparis_gecildi: a.siparis_gecildi || '',
       gelen_detay: a.gelen_detay || '[]'
     };
-    body[field] = field.includes('adet') ? (parseInt(value) || 0) : (field === 'birim_fiyat' ? (parseFloat(value) || 0) : value);
+    if (field === 'notlar' || field === 'siparis_gecildi') {
+      body[field] = value;
+    } else {
+      body[field] = parseFloat(value) || 0;
+    }
     await apiFetch('/api/aksesuar/' + id, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
+
+    // Birim fiyat değiştiyse, tanımlı aksesuarın varsayılan fiyatını da güncelle (sonraki siparişler için güncel fiyat)
+    if (field === 'birim_fiyat') {
+      const yeniFiyat = parseFloat(value) || 0;
+      if (yeniFiyat > 0) {
+        const tanim = aksesuarTanimByName(a.aksesuar_adi);
+        if (tanim) {
+          await apiFetch('/api/aksesuar-tanim/' + tanim.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ birim_fiyat: yeniFiyat })
+          });
+          await loadAksesuarTanimlar();
+        }
+      }
+    }
+
     await loadAksesuarList(sipId);
   } catch(e) { console.error('Güncellenemedi:', e); }
 }
 
 async function aksesuarYeniEkle() {
   const sipId = document.getElementById('aksesuarSiparisId').value;
+  const secim = document.getElementById('aksesuarYeniSecim');
+  const ad = (secim && secim.value || '').trim();
+  if (!ad) return alert('Lütfen listeden bir aksesuar seçin.');
+  // tanımlı aksesuarın varsayılan birim fiyatını ön doldur
+  const tanim = aksesuarTanimByName(ad);
+  const varsayilanFiyat = (tanim && parseFloat(tanim.birim_fiyat) || 0);
   try {
     await apiFetch('/api/siparisler/' + sipId + '/aksesuar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ aksesuar_adi: 'Yeni', siparis_adet: 0, gelen_adet: 0, birim_fiyat: 0, notlar: '', fatura: '', gelen_detay: '[]', renk: window._aksesuarRenk || '' })
+      body: JSON.stringify({ aksesuar_adi: ad, siparis_adet: 0, gelen_adet: 0, birim_fiyat: varsayilanFiyat, notlar: '', fatura: '', gelen_detay: '[]', renk: window._aksesuarRenk || '' })
     });
+    if (secim) secim.value = '';
     await loadAksesuarList(sipId);
   } catch(e) { alert('Eklenemedi: ' + e.message); }
 }
@@ -4921,18 +5136,22 @@ const gerceklesenDetaylar = {
   kumas_bedeli: [],
   aksesuar_bedeli: [],
   iscilik_bedeli: [],
-  baski_nakis_yikama: []
+  baski_nakis_yikama: [],
+  hammaliye: [],
+  nakliye: []
 };
 
 const detayFieldInfo = {
   yuklenen_adet:   { containerId: 'yuklenenAdetDetayList',   toplamId: 'yuklenenAdetToplam',   inputName: 'gerceklesenEditYuklenenAdet',  suffix: ' adet', prefix: '',   isCount: true },
-  satis_toplam:    { containerId: 'satisToplamDetayList',    toplamId: 'satisToplamDetayToplam',    inputName: 'gerceklesenEditSatisToplam',    suffix: '',      prefix: '₺ ', isCount: false, hasCari: true },
+  satis_toplam:    { containerId: 'satisToplamDetayList',    toplamId: 'satisToplamDetayToplam',    inputName: 'gerceklesenEditSatisToplam',    suffix: '',      prefix: '₺ ', isCount: false, hasCari: true, kdv: { oran: 10, tevkifat: 0 } },
   kumas_bedeli:    { containerId: 'kumasBedeliDetayList',    toplamId: 'kumasBedeliToplam',    inputName: 'gerceklesenEditKumasBedeli',    suffix: '',      prefix: '₺ ', isCount: false },
   aksesuar_bedeli: { containerId: 'aksesuarBedeliDetayList', toplamId: 'aksesuarBedeliToplam', inputName: 'gerceklesenEditAksesuarBedeli', suffix: '',      prefix: '₺ ', isCount: false },
   // KDV oran tablosu (otomatik KDV hesabı için). "tevkifat" KDV tutarı üzerinden yapılan kesinti yüzdesidir:
   //   net KDV = matrah × oran% × (100 − tevkifat)%
   iscilik_bedeli:  { containerId: 'iscilikBedeliDetayList',  toplamId: 'iscilikBedeliToplam',  inputName: 'gerceklesenEditIscilikBedeli',  suffix: '',      prefix: '₺ ', isCount: false, hasCari: true, kdv: { oran: 10, tevkifat: 70 } },
-  baski_nakis_yikama: { containerId: 'baskiNakisYikamaDetayList', toplamId: 'baskiNakisYikamaToplam', inputName: 'gerceklesenEditBaskiNakisYikama', suffix: '', prefix: '₺ ', isCount: false, hasCari: true, hasTip: true, kdv: { oran: 20, tevkifat: 0 } }
+  baski_nakis_yikama: { containerId: 'baskiNakisYikamaDetayList', toplamId: 'baskiNakisYikamaToplam', inputName: 'gerceklesenEditBaskiNakisYikama', suffix: '', prefix: '₺ ', isCount: false, hasCari: true, hasTip: true, kdv: { oran: 20, tevkifat: 0 } },
+  hammaliye: { containerId: 'hammaliyeBedeliDetayList', toplamId: 'hammaliyeBedeliToplam', inputName: 'gerceklesenEditHammaliyeBedeli', suffix: '', prefix: '₺ ', isCount: false, hasCari: true, kdv: { oran: 20, tevkifat: 90 }, kdvDahil: true },
+  nakliye: { containerId: 'nakliyeBedeliDetayList', toplamId: 'nakliyeBedeliToplam', inputName: 'gerceklesenEditNakliyeBedeli', suffix: '', prefix: '₺ ', isCount: false, hasCari: true, kdv: { oran: 20, tevkifat: 20, esik: 10000 }, kdvDahil: true }
 };
 
 function formatBinlik(val) {
@@ -4956,13 +5175,17 @@ const BASKI_TIPLERI = ['Baskı', 'Nakış', 'Yıkama', 'Test'];
 // KDV oran tablosuna göre bir gider kaleminin net KDV'sini hesaplar.
 // tevkifat varsa (örn. işçilik %70) KDV üzerinden düşülür:
 //   net KDV = matrah × oran% × (100 − tevkifat)%
+// "esik" (eşik) tanımlıysa, matrah eşiğin altındaysa tevkifat uygulanmaz.
 function kdvOtomatik(fieldKey, deger) {
   const info = detayFieldInfo[fieldKey];
   if (!info || !info.kdv) return null;
   const n = (typeof deger === 'number') ? deger : parseBinlik(deger);
   if (!n) return 0;
   const oran = info.kdv.oran || 0;
-  const tevkifat = info.kdv.tevkifat || 0;
+  let tevkifat = info.kdv.tevkifat || 0;
+  if (info.kdv.esik && n < info.kdv.esik) {
+    tevkifat = 0; // eşik altı → tevkifat yok
+  }
   const brut = n * oran / 100;
   const net = brut * (100 - tevkifat) / 100;
   return Math.round(net * 100) / 100;
@@ -4974,7 +5197,10 @@ function kdvEtiket(fieldKey) {
   if (!info || !info.kdv) return 'KDV';
   const oran = info.kdv.oran || 0;
   const tevkifat = info.kdv.tevkifat || 0;
-  if (tevkifat > 0) return 'KDV %' + oran + ' (%' + tevkifat + ' tevkifat, net %' + (oran * (100 - tevkifat) / 100) + ')';
+  if (tevkifat > 0) {
+    if (info.kdv.esik) return 'KDV %' + oran + ' (%' + tevkifat + ' tevkifat, ≥' + formatPara(info.kdv.esik) + ' ise)';
+    return 'KDV %' + oran + ' (%' + tevkifat + ' tevkifat, net %' + (oran * (100 - tevkifat) / 100) + ')';
+  }
   return 'KDV %' + oran;
 }
 
@@ -5042,7 +5268,7 @@ function detayRender(fieldKey) {
         '<input type="date" value="' + esc(r.tarih || '') + '" onchange="gerceklesenDetaylar[\'' + fieldKey + '\'][' + i + '].tarih = this.value" style="width:130px;border:1px solid #e2e8f0;padding:3px 5px;font-size:12px;border-radius:4px;">' +
         '<select onchange="gerceklesenDetaylar[\'' + fieldKey + '\'][' + i + '].cari_id = this.value" style="width:150px;border:1px solid #e2e8f0;padding:3px 5px;font-size:12px;border-radius:4px;background:#fff;">' +
         cariOptionsHTML(r.cari_id) + '</select>' +
-        '<input type="number" id="kdv-' + fieldKey + '-' + i + '" value="' + (r.kdv || '') + '" step="0.01" min="0" placeholder="KDV" title="' + kdvEtiket(fieldKey) + '" onchange="gerceklesenDetaylar[\'' + fieldKey + '\'][' + i + '].kdv = parseFloat(this.value)||0; detayKdvGuncelle(\'' + fieldKey + '\',' + i + ')" style="width:80px;border:1px solid #e2e8f0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:right;">' +
+        '<input type="number" id="kdv-' + fieldKey + '-' + i + '" value="' + (r.kdv || '') + '" step="0.01" min="0" placeholder="KDV" title="' + kdvEtiket(fieldKey) + '" onchange="gerceklesenDetaylar[\'' + fieldKey + '\'][' + i + '].kdv = parseFloat(this.value)||0; detayKdvGuncelle(\'' + fieldKey + '\',' + i + '); detayToplamGuncelle(\'' + fieldKey + '\')" style="width:80px;border:1px solid #e2e8f0;padding:3px 5px;font-size:12px;border-radius:4px;text-align:right;">' +
         '<span id="vd-' + fieldKey + '-' + i + '" title="KDV Dahil" style="min-width:85px;display:inline-block;text-align:right;font-weight:700;color:#059669;font-size:12px;">' + formatPara(((typeof r.deger === 'number') ? r.deger : parseBinlik(r.deger)) + (parseFloat(r.kdv) || 0)) + '</span>';
     }
     return '<div style="display:flex;gap:6px;align-items:center;">' +
@@ -5051,7 +5277,7 @@ function detayRender(fieldKey) {
       '<input type="text" class="detay-deger" value="' + displayVal + '" placeholder="Değer" ' +
         'data-field="' + fieldKey + '" data-index="' + i + '" ' +
         'onfocus="var raw=gerceklesenDetaylar[this.dataset.field][this.dataset.index].deger; this.value=(raw||raw===0)?String(raw).replace(\'.\',\',\'):\'\';" ' +
-        'onblur="var v=parseBinlik(this.value); gerceklesenDetaylar[this.dataset.field][this.dataset.index].deger=v; this.value=formatBinlik(v); detayToplamGuncelle(this.dataset.field); detayKdvAuto(this.dataset.field, this.dataset.index);" ' +
+        'onblur="var v=parseBinlik(this.value); gerceklesenDetaylar[this.dataset.field][this.dataset.index].deger=v; this.value=formatBinlik(v); detayKdvAuto(this.dataset.field, this.dataset.index); detayToplamGuncelle(this.dataset.field);" ' +
         'style="width:110px;text-align:right;">' +
       cariSel +
       '<button type="button" class="btn-danger btn-sm" onclick="detaySil(\'' + fieldKey + '\',' + i + ')">✕</button>' +
@@ -5067,7 +5293,11 @@ function detayToplamGuncelle(fieldKey) {
   var toplam = 0;
   arr.forEach(function(r) {
     var v = (typeof r.deger === 'number') ? r.deger : parseBinlik(r.deger);
-    if (!isNaN(v)) toplam += v;
+    var kdv = 0;
+    if (info.kdvDahil) {
+      kdv = parseFloat(r.kdv) || 0;
+    }
+    if (!isNaN(v)) toplam += v + kdv;
   });
 
   var toplamEl = document.getElementById(info.toplamId);
@@ -5326,7 +5556,7 @@ async function loadGerceklesenList(search = '') {
       const aksesuarBedeli = (fb.toplamTutar > 0) ? fb.toplamTutar : (row.aksesuar_bedeli || 0);
       const kumasBedeli = (kfb.toplamTutar > 0) ? kfb.toplamTutar : (row.kumas_bedeli || 0);
       const satisToplam = row.satis_toplam || 0;
-      const maliyet = kumasBedeli + aksesuarBedeli + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.nakliye_bedeli || 0);
+      const maliyet = kumasBedeli + aksesuarBedeli + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.hammaliye_bedeli || 0) + (row.nakliye_bedeli || 0);
       const kar = satisToplam - maliyet;
       const para = paraIsareti(row.para_birimi);
       const pc = paraClass(row.para_birimi);
@@ -5395,7 +5625,7 @@ async function loadGerceklesenList(search = '') {
       const fbR = aksesuarFaturaBilgi(row);
       const kumasBedeliR = kfbR.toplam_tutar > 0 ? kfbR.toplam_tutar : (row.kumas_bedeli || 0);
       const aksesuarBedeliR = fbR.toplam_tutar > 0 ? fbR.toplam_tutar : (row.aksesuar_bedeli || 0);
-      const maliyet = kumasBedeliR + aksesuarBedeliR + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.nakliye_bedeli || 0);
+      const maliyet = kumasBedeliR + aksesuarBedeliR + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.hammaliye_bedeli || 0) + (row.nakliye_bedeli || 0);
       const yil = (row.termin || row.tarih || '').substring(0, 4) || '-';
       if (!yillar[yil]) yillar[yil] = { satis: 0, maliyet: 0, adet: 0, yuklenen: 0 };
       yillar[yil].satis += satis;
@@ -5476,7 +5706,7 @@ async function loadGerceklesenList(search = '') {
       const fbA = aksesuarFaturaBilgi(row);
       const kumasBedeliA = kfbA.toplam_tutar > 0 ? kfbA.toplam_tutar : (row.kumas_bedeli || 0);
       const aksesuarBedeliA = fbA.toplam_tutar > 0 ? fbA.toplam_tutar : (row.aksesuar_bedeli || 0);
-      const maliyet = kumasBedeliA + aksesuarBedeliA + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.nakliye_bedeli || 0);
+      const maliyet = kumasBedeliA + aksesuarBedeliA + (row.iscilik_bedeli || 0) + (row.baski_nakis_yikama || 0) + (row.paketleme_bedeli || 0) + (row.hammaliye_bedeli || 0) + (row.nakliye_bedeli || 0);
       const tarih = row.termin ? row.termin.substring(0, 7) : '-';
       if (!aylar[tarih]) aylar[tarih] = { satis: 0, maliyet: 0, adet: 0, yuklenen: 0 };
       aylar[tarih].satis += satis;
@@ -5651,14 +5881,6 @@ async function gerceklesenDuzenle(id, source) {
     document.querySelector('[name="gerceklesenEditIscilikBedeli"]').value = row.iscilik_bedeli || 0;
     document.querySelector('[name="gerceklesenEditBaskiNakisYikama"]').value = row.baski_nakis_yikama || 0;
     document.querySelector('[name="gerceklesenEditPaketlemeBedeli"]').value = row.paketleme_bedeli || 0;
-    document.querySelector('[name="gerceklesenEditNakliyeBedeli"]').value = row.nakliye_bedeli || 0;
-    fillCariSelect(document.getElementById('nakliyeCari'), row.nakliye_cari_id);
-
-    // Nakliye birim fiyatı (paketleme artık malzeme stokundan)
-    var nkFiyat = row.nakliye_bedeli > 0 && row.kesim_adedi > 0
-      ? (row.nakliye_bedeli / row.kesim_adedi).toFixed(2) : '2.00';
-    document.getElementById('nakliyeBirimFiyat').value = nkFiyat;
-    paketlemeNakliyeHesapla();
 
     // Paketleme malzeme tüketimini yükle
     await loadPaketlemeMalzemeler();
@@ -5670,7 +5892,7 @@ async function gerceklesenDuzenle(id, source) {
     paketlemeMalzemeRender();
 
     // Alt kalem detaylarını JSON sütunlarından yükle
-    ['yuklenen_adet', 'satis_toplam', 'kumas_bedeli', 'aksesuar_bedeli', 'iscilik_bedeli', 'baski_nakis_yikama'].forEach(function(fieldKey) {
+    ['yuklenen_adet', 'satis_toplam', 'kumas_bedeli', 'aksesuar_bedeli', 'iscilik_bedeli', 'baski_nakis_yikama', 'hammaliye', 'nakliye'].forEach(function(fieldKey) {
       gerceklesenDetaylar[fieldKey] = [];
       try {
         var colName = fieldKey + '_detay';
@@ -5698,7 +5920,7 @@ async function gerceklesenDuzenle(id, source) {
       // tek satırlık sentetik bir detay oluştur. Aksi halde detayRender → detayToplamGuncelle
       // hidden input'u sıfıra çekip kayıtlı bedeli silerdi.
       if (gerceklesenDetaylar[fieldKey].length === 0) {
-        var _bedeli = parseFloat(row[fieldKey]) || 0;
+        var _bedeli = parseFloat(row[fieldKey]) || parseFloat(row[fieldKey + '_bedeli']) || 0;
         if (_bedeli !== 0) {
           var _entry = { aciklama: '', deger: _bedeli };
           if (detayFieldInfo[fieldKey] && detayFieldInfo[fieldKey].hasCari) {
@@ -5781,7 +6003,6 @@ async function gerceklesenDuzenle(id, source) {
 
 // gerçekleşen düzenleme kaydet
 document.getElementById('btnGerceklesenEditSave').addEventListener('click', async () => {
-  paketlemeNakliyeHesapla(); // son fiyat değişikliklerini yakala
   const id = document.querySelector('[name="gerceklesenEditId"]').value;
   const formData = new FormData();
 
@@ -5811,9 +6032,11 @@ document.getElementById('btnGerceklesenEditSave').addEventListener('click', asyn
   formData.append('baski_nakis_yikama_detay', JSON.stringify(gerceklesenDetaylar.baski_nakis_yikama));
   paketlemeMalzemeToplamGuncelle(); // paketleme toplamını malzeme listesinden güncelle
   formData.append('paketleme_bedeli', document.querySelector('[name="gerceklesenEditPaketlemeBedeli"]').value);
-  formData.append('nakliye_bedeli', document.querySelector('[name="gerceklesenEditNakliyeBedeli"]').value);
+  formData.append('hammaliye_bedeli', document.querySelector('[name="gerceklesenEditHammaliyeBedeli"]').value);
+  formData.append('hammaliye_detay', JSON.stringify(gerceklesenDetaylar.hammaliye));
   formData.append('paketleme_malzeme_detay', JSON.stringify(gerceklesenPaketMalzemeler.map(function(r) { return { malzeme_id: r.malzeme_id || null, adet: parseFloat(r.adet) || 0 }; })));
-  formData.append('nakliye_cari_id', document.getElementById('nakliyeCari').value);
+  formData.append('nakliye_bedeli', document.querySelector('[name="gerceklesenEditNakliyeBedeli"]').value);
+  formData.append('nakliye_detay', JSON.stringify(gerceklesenDetaylar.nakliye));
 
   // excel dosyası varsa ekle
   const excelFile = document.getElementById('gerceklesenEditExcel').files[0];
@@ -6519,17 +6742,40 @@ async function loadOdemeler() {
     const hbStr = haftaBaslangic.toISOString().split('T')[0];
     const htStr = haftaBitis.toISOString().split('T')[0];
 
-    // Taksitli Kredi / Rotatif Kredi gruplarını ayır
+    // Taksitli / Rotatif Kredi gruplarını ayır; Spot Kredi tek satırda birleştirilecek
     const krediGruplari = {};
+    const spotGruplari = {};
     const normalRows = [];
 
     rows.forEach(row => {
-      if ((row.odeme_turu === 'Taksitli Kredi' || row.odeme_turu === 'Rotatif Kredi' || row.odeme_turu === 'Spot Kredi') && row.kredi_grup_id) {
+      if (row.odeme_turu === 'Spot Kredi' && row.kredi_grup_id) {
+        if (!spotGruplari[row.kredi_grup_id]) spotGruplari[row.kredi_grup_id] = [];
+        spotGruplari[row.kredi_grup_id].push(row);
+      } else if ((row.odeme_turu === 'Taksitli Kredi' || row.odeme_turu === 'Rotatif Kredi') && row.kredi_grup_id) {
         if (!krediGruplari[row.kredi_grup_id]) krediGruplari[row.kredi_grup_id] = [];
         krediGruplari[row.kredi_grup_id].push(row);
       } else {
         normalRows.push(row);
       }
+    });
+
+    // Spot Kredi: ana kayıt + faiz/BSMV kaydını tek satırda birleştir (ara ödeme ayrı görünmesin)
+    spotKrediSubIdsMap = {};
+    Object.values(spotGruplari).forEach(taksitler => {
+      const ana = taksitler.find(t => t.rotatif_ay == null) || taksitler[0];
+      const subIds = taksitler.filter(t => t.id !== ana.id).map(t => t.id);
+      const anaPara = taksitler.reduce((s, t) => s + (t.ana_para || 0), 0);
+      const faiz = taksitler.reduce((s, t) => s + (t.faiz_tutari || 0), 0);
+      const bsmv = taksitler.reduce((s, t) => s + (t.bsmv_tutari || 0), 0);
+      spotKrediSubIdsMap[ana.id] = subIds;
+      normalRows.push({
+        ...ana,
+        tutar: anaPara + faiz + bsmv,
+        ana_para: anaPara,
+        faiz_tutari: faiz,
+        bsmv_tutari: bsmv,
+        _spotKredi: true
+      });
     });
 
     // Normal satırları aktif / tahsil edilmiş diye ayır
@@ -6583,6 +6829,11 @@ async function loadOdemeler() {
         subBadge = (row.rotatif_ay == null) ? 'Spot Kapama' : 'Ara Ödeme';
       }
 
+      // Spot Kredi tek satırda birleştirildi: durum silme/durum değişikliği tüm grubu etkilesin
+      const isSpotKredi = !!row._spotKredi;
+      const durumOnchange = isSpotKredi ? ('spotKrediDurumGuncelle(' + row.id + ', this.value)') : ('odemeDurumGuncelle(' + row.id + ', this.value)');
+      const silOnclick = isSpotKredi ? ('spotKrediSil(' + row.id + ')') : ('odemeSil(' + row.id + ')');
+
       const tr = document.createElement('tr');
       tr.id = 'odemeRow_' + row.id;
       if (isSub) {
@@ -6601,7 +6852,7 @@ async function loadOdemeler() {
         <td style="white-space:nowrap;">${cekBilgi}</td>
         <td>
           ${isTahsil ? '<span style="color:var(--success);font-weight:700;">✅ Tahsil Edildi</span>' : `
-          <select class="status-badge ${durumClass}" onchange="odemeDurumGuncelle(${row.id}, this.value)" style="cursor:pointer;border:none;padding:4px 8px;font-weight:700;font-size:11px;">
+          <select class="status-badge ${durumClass}" onchange="${durumOnchange}" style="cursor:pointer;border:none;padding:4px 8px;font-weight:700;font-size:11px;">
             <option value="Bekliyor" ${row.durum === 'Bekliyor' ? 'selected' : ''}>Bekliyor</option>
             <option value="Tahsil Edildi" ${row.durum === 'Tahsil Edildi' ? 'selected' : ''}>Tahsil Edildi</option>
             <option value="Gecikti" ${row.durum === 'Gecikti' ? 'selected' : ''}>Gecikti</option>
@@ -6610,7 +6861,7 @@ async function loadOdemeler() {
         </td>
         <td style="white-space:nowrap;">
           <button class="btn-warning btn-sm" onclick="openOdemeModal(${row.id})">✏️</button>
-          <button class="btn-danger btn-sm" onclick="odemeSil(${row.id})">🗑</button>
+          <button class="btn-danger btn-sm" onclick="${silOnclick}">🗑</button>
         </td>
       `;
       return tr;
@@ -7207,6 +7458,43 @@ async function odemeSil(id) {
   if (!confirm('Bu ödeme kaydını silmek istediğine emin misin?')) return;
   await apiFetch('/api/odemeler/' + id, { method: 'DELETE' });
   showToast('🗑 Ödeme silindi');
+  loadOdemeler();
+}
+
+// Spot Kredi tek satırda gösterildiği için: ana kaydın yanında faiz/BSMV alt kayıtlarının id'leri
+// (durum değişikliği ve silme işlemini tüm gruba uygulamak için loadOdemeler içinde doldurulur)
+let spotKrediSubIdsMap = {};
+
+async function spotKrediDurumGuncelle(anaId, yeniDurum) {
+  try {
+    await apiFetch('/api/odemeler/' + anaId + '/durum', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ durum: yeniDurum })
+    });
+    const subIds = spotKrediSubIdsMap[anaId] || [];
+    for (const sid of subIds) {
+      await apiFetch('/api/odemeler/' + sid + '/durum', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ durum: yeniDurum })
+      });
+    }
+    showToast('✅ ' + t('siparisler.toastStatus'));
+    loadOdemeler();
+  } catch (e) {
+    alert('Durum güncellenemedi: ' + e.message);
+  }
+}
+
+async function spotKrediSil(anaId) {
+  if (!confirm('Bu spot kredi kaydını silmek istediğine emin misin?')) return;
+  await apiFetch('/api/odemeler/' + anaId, { method: 'DELETE' });
+  const subIds = spotKrediSubIdsMap[anaId] || [];
+  for (const sid of subIds) {
+    await apiFetch('/api/odemeler/' + sid, { method: 'DELETE' });
+  }
+  showToast('🗑 Spot kredi silindi');
   loadOdemeler();
 }
 
