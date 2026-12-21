@@ -511,6 +511,10 @@
   .year-cards { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px; }
   .year-cards.collapsed { display: none; }
   #krediAylikBody.collapsed { display: none; }
+  #yeniFiyatCard.collapsed #priceForm { display: none; }
+  #cardTitleYeniFiyat { cursor: pointer; user-select: none; }
+  #cardTitleYeniFiyat::after { content: ' ▼'; font-size: 14px; }
+  #yeniFiyatCard.collapsed #cardTitleYeniFiyat::after { content: ' ▶'; }
 
   .odeme-type-badge {
     display: inline-block; padding: 2px 10px; border-radius: 10px;
@@ -651,8 +655,8 @@
   <div class="tab-content active" id="tabFiyatlar">
 
     <!-- fiyat ekleme formu -->
-    <div class="card">
-      <h2 id="cardTitleYeniFiyat">📝 Yeni Fiyat Ekle</h2>
+    <div class="card collapsed" id="yeniFiyatCard">
+      <h2 id="cardTitleYeniFiyat" onclick="document.getElementById('yeniFiyatCard').classList.toggle('collapsed')">📝 Yeni Fiyat Ekle</h2>
       <form id="priceForm" enctype="multipart/form-data">
         <div class="form-grid">
           <div>
