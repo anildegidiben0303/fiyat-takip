@@ -512,9 +512,9 @@
   .year-cards.collapsed { display: none; }
   #krediAylikBody.collapsed { display: none; }
   #yeniFiyatCard.collapsed #priceForm { display: none; }
-  #cardTitleYeniFiyat { cursor: pointer; user-select: none; }
-  #cardTitleYeniFiyat::after { content: ' ▼'; font-size: 14px; }
-  #yeniFiyatCard.collapsed #cardTitleYeniFiyat::after { content: ' ▶'; }
+  .yeni-fiyat-baslik { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; border-bottom: 2px solid var(--accent); padding-bottom: 8px; }
+  .yeni-fiyat-baslik h2 { margin: 0; padding: 0; border: 0; }
+  #yeniFiyatCard:not(.collapsed) .yeni-fiyat-baslik { margin-bottom: 16px; }
 
   .odeme-type-badge {
     display: inline-block; padding: 2px 10px; border-radius: 10px;
@@ -656,7 +656,10 @@
 
     <!-- fiyat ekleme formu -->
     <div class="card collapsed" id="yeniFiyatCard">
-      <h2 id="cardTitleYeniFiyat" onclick="document.getElementById('yeniFiyatCard').classList.toggle('collapsed')">📝 Yeni Fiyat Ekle</h2>
+      <div class="yeni-fiyat-baslik" onclick="toggleYeniFiyatForm()">
+        <h2 id="cardTitleYeniFiyat">📝 Yeni Fiyat Ekle</h2>
+        <button type="button" class="btn-outline btn-sm" id="btnYeniFiyatToggle">▶ Genişlet</button>
+      </div>
       <form id="priceForm" enctype="multipart/form-data">
         <div class="form-grid">
           <div>
@@ -3041,6 +3044,11 @@ if (getToken()) {
 // ==============================
 // DOM referansları
 // ==============================
+function toggleYeniFiyatForm() {
+  const card = document.getElementById('yeniFiyatCard');
+  const kapali = card.classList.toggle('collapsed');
+  document.getElementById('btnYeniFiyatToggle').textContent = kapali ? '▶ Genişlet' : '▼ Daralt';
+}
 const form = document.getElementById('priceForm');
 const tbody = document.querySelector('#priceTable tbody');
 const emptyMsg = document.getElementById('emptyMsg');
