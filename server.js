@@ -3037,7 +3037,7 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
     if (k.tarih && k.tarih > maxDate) maxDate = k.tarih;
   });
 
-  // en az 12 ay ileriyi, en fazla 24 ay geriyi göster
+  // en eski kayıttan en ileri tarihli kayda kadar bütün aylar (en az gelecek yılın aynı ayına kadar)
   const minDateObj = new Date(minDate);
   const maxDateObj = new Date(maxDate);
 
@@ -3051,9 +3051,8 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
   let y = baslangicYil;
   let a = baslangicAy;
   const toplamAy = (bitisYil - baslangicYil) * 12 + (bitisAy - baslangicAy) + 2;
-  const maxGeriAy = 24;
 
-  for (let i = 0; i < Math.min(toplamAy, maxGeriAy + 12); i++) {
+  for (let i = 0; i < toplamAy; i++) {
     const bStr = y + '-' + String(a + 1).padStart(2, '0') + '-01';
     const sonGun = new Date(y, a + 1, 0).getDate();
     const btStr = y + '-' + String(a + 1).padStart(2, '0') + '-' + String(sonGun).padStart(2, '0');
