@@ -374,7 +374,6 @@ const TRANSLATIONS = {
 
     // --- Faturalab ---
     faturalab: {
-      title: 'Alınan Ödemeler / Çek İskontosu',
       colCari: 'Cari', colBelgeCek: 'Belge/Çek No', colOdemeSekli: 'Ödeme Şekli',
       colTutar: 'Tutar', colTarih: 'Tarih', colVade: 'Vade', colKalanGun: 'Kalan Gün',
       colDurum: 'Durum', colBanka: 'Banka',
@@ -787,7 +786,6 @@ const TRANSLATIONS = {
 
     // --- Faturalab ---
     faturalab: {
-      title: 'Received Payments / Check Discount',
       colCari: 'Account', colBelgeCek: 'Doc/Check No', colOdemeSekli: 'Method',
       colTutar: 'Amount', colTarih: 'Date', colVade: 'Due Date', colKalanGun: 'Days Left',
       colDurum: 'Status', colBanka: 'Bank',

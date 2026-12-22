@@ -1166,6 +1166,25 @@
       </div>
     </div>
 
+    <!-- aylık iskonto raporu -->
+    <div class="card">
+      <h2>🏦 Aylık İskonto Raporu</h2>
+      <div style="overflow-x:auto;">
+        <table id="faturalabIskontoAylikTable">
+          <thead>
+            <tr>
+              <th>Ay</th><th>Tutar</th><th>Faiz</th><th>BSMV</th><th>Komisyon</th><th>Net Nakit</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot style="font-weight:700;background:#f1f5f9;">
+            <tr id="faturalabIskontoAylikFooter"></tr>
+          </tfoot>
+        </table>
+        <div class="empty" id="faturalabIskontoAylikEmpty">İskonto edilmiş fatura yok.</div>
+      </div>
+    </div>
+
     <!-- krediler -->
     <div class="card">
       <h2>🏦 Krediler (Ödemeler)</h2>
@@ -1202,43 +1221,6 @@
           <tbody></tbody>
         </table>
         <div class="empty" id="cariEmptyMsg">Henüz cari kartı yok.</div>
-      </div>
-    </div>
-
-    <!-- alınan ödemeler + çek iskontosu (tüm cariler) -->
-    <div class="card">
-      <h2>🧮 Alınan Ödemeler / Çek İskontosu</h2>
-      <div class="search-bar">
-        <button class="btn-outline btn-sm" id="btnFaturalabRefresh">🔄 Yenile</button>
-      </div>
-      <div style="overflow-x:auto;">
-        <table id="faturalabTable">
-          <thead>
-            <tr>
-              <th>Cari</th><th>Belge/Çek No</th><th>Ödeme Şekli</th><th>Tutar</th><th>Tarih</th><th>Vade</th><th>Kalan Gün</th><th>Durum</th><th>Banka</th><th></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <div class="empty" id="faturalabEmpty">Alınan ödeme yok.</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>🏦 Aylık İskonto Raporu</h2>
-      <div style="overflow-x:auto;">
-        <table id="faturalabIskontoAylikTable">
-          <thead>
-            <tr>
-              <th>Ay</th><th>Tutar</th><th>Faiz</th><th>BSMV</th><th>Komisyon</th><th>Net Nakit</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-          <tfoot style="font-weight:700;background:#f1f5f9;">
-            <tr id="faturalabIskontoAylikFooter"></tr>
-          </tfoot>
-        </table>
-        <div class="empty" id="faturalabIskontoAylikEmpty">İskonto edilmiş fatura yok.</div>
       </div>
     </div>
   </div>
@@ -2729,7 +2711,6 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'Gelirler': 'odemeler.weekGelirler', 'Giderler': 'odemeler.weekGiderler',
       'Net:': 'odemeler.weekBakiye',
       // --- Alınan ödemeler / iskonto (cari) ---
-      'Alınan Ödemeler / Çek İskontosu': 'faturalab.title',
       'Aylık İskonto Raporu': 'faturalab.iskontoTitle',
       'Cari': 'faturalab.colCari', 'Belge/Çek No': 'faturalab.colBelgeCek',
       'Ödeme Şekli': 'cari.fieldOdemeSekli', 'Kalan Gün': 'faturalab.colKalanGun',
@@ -2998,7 +2979,7 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
     if (data.permissions.includes('fiyatlar')) loadList();
     if (data.permissions.includes('siparisler')) { loadSiparisList(); loadMtKisiler(); }
     if (data.permissions.includes('gerceklesen')) loadGerceklesenList();
-    if (data.permissions.includes('gelir_takip')) { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadGelirKrediler(); }
+    if (data.permissions.includes('gelir_takip')) { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadFaturalabIskontoAylik(); loadGelirKrediler(); }
     if (data.permissions.includes('cari')) loadCariList('');
   } catch (e) {
     errEl.textContent = 'Bağlantı hatası. Lütfen tekrar deneyin.';
@@ -3035,7 +3016,7 @@ if (getToken()) {
     if (u.permissions.includes('fiyatlar')) loadList();
     if (u.permissions.includes('siparisler')) { loadSiparisList(); loadMtKisiler(); }
     if (u.permissions.includes('gerceklesen')) loadGerceklesenList();
-    if (u.permissions.includes('gelir_takip')) { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadGelirKrediler(); }
+    if (u.permissions.includes('gelir_takip')) { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadFaturalabIskontoAylik(); loadGelirKrediler(); }
     if (u.permissions.includes('cari')) loadCariList('');
   }
 } else {
@@ -7522,8 +7503,8 @@ const origTabHandler = document.querySelectorAll('.tab-btn')[0].onclick;
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', function() {
     if (this.dataset.tab === 'odemeler') loadOdemeler();
-    if (this.dataset.tab === 'gelirTakip') { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadGelirKrediler(); }
-    if (this.dataset.tab === 'cari') { loadCariList(cariSearchInput?.value || ''); loadFaturalab(); }
+    if (this.dataset.tab === 'gelirTakip') { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadFaturalabIskontoAylik(); loadGelirKrediler(); }
+    if (this.dataset.tab === 'cari') loadCariList(cariSearchInput?.value || '');
   });
 });
 
@@ -8287,10 +8268,11 @@ const cariTbody = document.querySelector('#cariTable tbody');
 const cariEmptyMsg = document.getElementById('cariEmptyMsg');
 const cariSearchInput = document.getElementById('cariSearchInput');
 let _cariEkstreCariId = null;
+let _cariEkstreCariAdi = '';
 let _cariEkstreHareketler = [];
 
 cariSearchInput.addEventListener('input', () => loadCariList(cariSearchInput.value));
-document.getElementById('btnCariRefresh').addEventListener('click', () => { cariSearchInput.value = ''; loadCariList(''); loadFaturalab(); });
+document.getElementById('btnCariRefresh').addEventListener('click', () => { cariSearchInput.value = ''; loadCariList(''); });
 document.getElementById('btnCariEkle').addEventListener('click', () => openCariKartModal());
 document.getElementById('btnCariKartKaydet').addEventListener('click', cariKartKaydet);
 document.getElementById('btnCariHareketKaydet').addEventListener('click', cariHareketKaydet);
@@ -8436,7 +8418,6 @@ async function cariKartSil(id) {
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' })); return alert('Hata: ' + err.hata); }
   showToast('🗑 ' + t('cari.toastDeleted'));
   loadCariList(cariSearchInput.value);
-  loadFaturalab();
 }
 
 // --- Cari Ekstre ---
@@ -8456,6 +8437,7 @@ async function loadCariEkstre(id) {
   const empty = document.getElementById('cariEkstreEmpty');
   try {
     const kart = await apiFetch('/api/cari/' + id).then(r => r.json());
+    _cariEkstreCariAdi = kart.cari_adi || '';
     document.getElementById('cariEkstreTitle').textContent = '📒 ' + (kart.cari_adi || t('cari.ekstreTitle'));
     document.getElementById('cariEkstreKartBilgi').innerHTML =
       (kart.hesap_turu ? '<strong>' + t('cari.fieldHesapTuru') + ':</strong> ' + esc(kart.hesap_turu) + ' &nbsp;|&nbsp; ' : '') +
@@ -8627,7 +8609,6 @@ async function cariHareketKaydet() {
   showToast('✅ ' + t('cari.toastHareketSaved'));
   closeCariHareketModal();
   loadCariList(cariSearchInput.value);
-  loadFaturalab();
   if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 }
 
@@ -8637,7 +8618,6 @@ async function cariHareketSil(id) {
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' })); return alert('Hata: ' + err.hata); }
   showToast('🗑 ' + t('cari.toastHareketDeleted'));
   loadCariList(cariSearchInput.value);
-  loadFaturalab();
   if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 }
 
@@ -8869,9 +8849,8 @@ document.getElementById('paketMalzemeModal').addEventListener('click', function(
 document.getElementById('paketAlimModal').addEventListener('click', function(e) { if (e.target === this) closePaketAlimModal(); });
 
 // ==============================
-// ALINAN ÖDEMELER + ÇEK İSKONTOSU (cari sayfası)
+// ÇEK İSKONTOSU (cari ekstresi) + AYLIK İSKONTO RAPORU (gelir takip)
 // ==============================
-let faturalabRows = [];
 let faturalabIskontoHareket = null;
 
 function iskontoDetayi(h) {
@@ -8894,37 +8873,6 @@ function alinanOdemeDurumHTML(h, iskonto) {
   if (iskonto) return rozet('#dcfce7', '#059669', 'İskonto Edildi');
   if (h.vade) return rozet('#fef3c7', '#b45309', 'Vadeli');
   return rozet('#e0f2fe', '#0369a1', 'Nakit');
-}
-
-async function loadFaturalab() {
-  loadFaturalabIskontoAylik();
-  const tbody = document.querySelector('#faturalabTable tbody');
-  const empty = document.getElementById('faturalabEmpty');
-  try {
-    const res = await apiFetch('/api/faturalab');
-    if (!res.ok) { empty.textContent = 'Yüklenemedi'; empty.style.display = 'block'; return; }
-    faturalabRows = await res.json();
-    tbody.innerHTML = '';
-    if (faturalabRows.length === 0) { empty.textContent = 'Alınan ödeme yok.'; empty.style.display = 'block'; return; }
-    empty.style.display = 'none';
-    faturalabRows.forEach(function(h) {
-      const iskonto = h._iskonto;
-      const tr = document.createElement('tr');
-      tr.innerHTML =
-        '<td style="font-weight:600;">' + esc(h.cari_adi || '—') + '</td>' +
-        '<td>' + esc(h.belge_no || '—') + '</td>' +
-        '<td>' + esc(h.odeme_sekli || '—') + '</td>' +
-        '<td class="price">₺ ' + formatPara(h.tutar) + (iskonto ? '<br><span style="color:#059669;font-size:11px;">Net: ₺ ' + formatPara(iskonto.net_tutar) + '</span><br><span style="font-size:10px;color:#64748b;">Faiz: ₺ ' + formatPara(iskonto.faiz) + ' · BSMV: ₺ ' + formatPara(iskonto.bsmv) + ' · Kom: ₺ ' + formatPara(iskonto.komisyon) + (iskonto.kalan_tutar ? ' · Kalan: ₺ ' + formatPara(iskonto.kalan_tutar) : '') + '</span>' : '') + '</td>' +
-        '<td>' + formatTarih(h.tarih) + '</td>' +
-        '<td>' + (h.vade ? formatTarih(h.vade) : '—') + '</td>' +
-        '<td>' + kalanGunHTML(h._kalanGun) + '</td>' +
-        '<td>' + alinanOdemeDurumHTML(h, iskonto) + '</td>' +
-        '<td>' + (iskonto && iskonto.banka ? esc(iskonto.banka) : '—') + '</td>' +
-        '<td style="white-space:nowrap;">' + (!iskonto && h.vade ? '<button class="btn-primary btn-sm" onclick="openFaturalabIskontoModal(' + h.id + ')">🧮 İskonto</button>' : '') + '</td>';
-      tbody.appendChild(tr);
-    });
-    setTimeout(translateDOM, 100);
-  } catch(e) { empty.textContent = 'Yüklenemedi'; empty.style.display = 'block'; }
 }
 
 async function loadFaturalabIskontoAylik() {
@@ -8960,11 +8908,11 @@ async function loadFaturalabIskontoAylik() {
 }
 
 function openFaturalabIskontoModal(id) {
-  const h = faturalabRows.find(x => x.id === id) || _cariEkstreHareketler.find(x => x.id === id);
+  const h = _cariEkstreHareketler.find(x => x.id === id);
   if (!h) return;
   faturalabIskontoHareket = h;
   document.getElementById('faturalabIskontoId').value = id;
-  document.getElementById('faturalabIskontoBilgi').innerHTML = esc(h.cari_adi || '') + ' — Çek No: ' + esc(h.belge_no || '—') + ' — Tutar: ₺ ' + formatPara(h.tutar) + ' — Vade: ' + (h.vade ? formatTarih(h.vade) : '—') + ' — Kalan: ' + (h.vade ? vadeKalanGun(h.vade) + ' gün' : '—');
+  document.getElementById('faturalabIskontoBilgi').innerHTML = esc(_cariEkstreCariAdi) + ' — Çek No: ' + esc(h.belge_no || '—') + ' — Tutar: ₺ ' + formatPara(h.tutar) + ' — Vade: ' + (h.vade ? formatTarih(h.vade) : '—') + ' — Kalan: ' + (h.vade ? vadeKalanGun(h.vade) + ' gün' : '—');
   document.getElementById('faturalabFaizOrani').value = '';
   document.getElementById('faturalabBsmvOrani').value = '';
   document.getElementById('faturalabKomisyonOrani').value = '';
@@ -8991,7 +8939,6 @@ function faturalabIskontoHesapla() {
   document.getElementById('faturalabNet').textContent = '₺ ' + formatPara(net);
 }
 
-document.getElementById('btnFaturalabRefresh').addEventListener('click', () => loadFaturalab());
 document.getElementById('faturalabIskontoModal').addEventListener('click', function(e) { if (e.target === this) closeFaturalabIskontoModal(); });
 document.getElementById('btnFaturalabIskontoKaydet').addEventListener('click', async () => {
   const id = document.getElementById('faturalabIskontoId').value;
@@ -9012,7 +8959,6 @@ document.getElementById('btnFaturalabIskontoKaydet').addEventListener('click', a
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Hata' })); return alert('Hata: ' + (err.hata || 'İşlenemedi')); }
   showToast('💰 Nakite çevrildi (₺ ' + formatPara(net) + ')');
   closeFaturalabIskontoModal();
-  loadFaturalab();
   loadCariList(cariSearchInput.value);
   if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 });

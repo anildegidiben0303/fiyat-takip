@@ -50,14 +50,12 @@ function authMiddleware(req, res, next) {
   res.status(401).json({ hata: t(getLang(req), 'sessionInvalid') });
 }
 
-// izin: tek yetki adı veya dizi (dizide herhangi biri yeterli)
 function requirePermission(permission) {
-  const izinler = [].concat(permission);
   return (req, res, next) => {
     const token = req.headers['x-auth-token'] || req.query.token || '';
     const user = getSession(token);
     if (!user) return res.status(401).json({ hata: t(getLang(req), 'sessionInvalid') });
-    if (!user.permissions || !izinler.some(p => user.permissions.includes(p))) {
+    if (!user.permissions || !user.permissions.includes(permission)) {
       return res.status(403).json({ hata: t(getLang(req), 'accessDenied') });
     }
     req.user = user;
@@ -4127,10 +4125,10 @@ app.delete('/api/cari/hareketler/:id', (req, res) => {
 });
 
 // ==============================
-// ALINAN ÖDEMELER + ÇEK İSKONTOSU (cari sayfasında; liste gelir takipte de kullanılır)
+// ALINAN ÖDEMELER + ÇEK İSKONTOSU (iskonto cari ekstresinden yapılır; liste ve aylık rapor gelir takipte)
 // ==============================
 // alınan ödemeleri listele (vade + iskonto durumuyla)
-app.get('/api/faturalab', requirePermission(['cari', 'gelir_takip']), (req, res) => {
+app.get('/api/faturalab', requirePermission('gelir_takip'), (req, res) => {
   const rows = db.prepare(`
     SELECT h.*, c.cari_adi
     FROM cari_hareketler h
@@ -4175,7 +4173,7 @@ app.post('/api/faturalab/iskonto/:id', requirePermission('cari'), (req, res) => 
 });
 
 // iskonto edilen faturaların aylık raporu
-app.get('/api/faturalab/iskonto-aylik', requirePermission('cari'), (req, res) => {
+app.get('/api/faturalab/iskonto-aylik', requirePermission('gelir_takip'), (req, res) => {
   const rows = db.prepare(`
     SELECT h.id, c.cari_adi, h.tutar, h.iskonto_detay, h.tarih
     FROM cari_hareketler h
