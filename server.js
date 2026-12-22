@@ -26,8 +26,8 @@ function getLang(req) {
 // --- çok kullanıcılı auth sistemi ---
 
 const ROLE_PERMISSIONS = {
-  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari','faturalab'],
-  muhasebe: ['fiyatlar','gerceklesen','odemeler','gelir_takip','cari','faturalab'],
+  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari'],
+  muhasebe: ['fiyatlar','gerceklesen','odemeler','gelir_takip','cari'],
   operasyon: ['siparisler','gerceklesen','bant'],
   satis: ['fiyatlar','siparisler']
 };
@@ -50,12 +50,14 @@ function authMiddleware(req, res, next) {
   res.status(401).json({ hata: t(getLang(req), 'sessionInvalid') });
 }
 
+// izin: tek yetki adı veya dizi (dizide herhangi biri yeterli)
 function requirePermission(permission) {
+  const izinler = [].concat(permission);
   return (req, res, next) => {
     const token = req.headers['x-auth-token'] || req.query.token || '';
     const user = getSession(token);
     if (!user) return res.status(401).json({ hata: t(getLang(req), 'sessionInvalid') });
-    if (!user.permissions || !user.permissions.includes(permission)) {
+    if (!user.permissions || !izinler.some(p => user.permissions.includes(p))) {
       return res.status(403).json({ hata: t(getLang(req), 'accessDenied') });
     }
     req.user = user;
@@ -531,19 +533,6 @@ try {
     try { perms = JSON.parse(user.permissions || '[]'); } catch(e) { perms = []; }
     if (!perms.includes('cari')) {
       perms.push('cari');
-      db.prepare('UPDATE kullanicilar SET permissions = ? WHERE id = ?').run(JSON.stringify(perms), user.id);
-    }
-  });
-} catch (e) { /* ignore */ }
-
-// mevcut admin/muhasebe kullanıcılarına faturalab yetkisi ekle
-try {
-  const flUsers = db.prepare("SELECT id, permissions FROM kullanicilar WHERE (rol = 'admin' OR rol = 'muhasebe') AND (permissions IS NULL OR permissions NOT LIKE '%faturalab%')").all();
-  flUsers.forEach(user => {
-    let perms = [];
-    try { perms = JSON.parse(user.permissions || '[]'); } catch(e) { perms = []; }
-    if (!perms.includes('faturalab')) {
-      perms.push('faturalab');
       db.prepare('UPDATE kullanicilar SET permissions = ? WHERE id = ?').run(JSON.stringify(perms), user.id);
     }
   });
@@ -4136,12 +4125,10 @@ app.delete('/api/cari/hareketler/:id', (req, res) => {
 });
 
 // ==============================
-// FATURALAB (alınan ödemeler + çek iskontosu)
+// ALINAN ÖDEMELER + ÇEK İSKONTOSU (cari sayfasında; liste gelir takipte de kullanılır)
 // ==============================
-app.use('/api/faturalab', requirePermission('faturalab'));
-
 // alınan ödemeleri listele (vade + iskonto durumuyla)
-app.get('/api/faturalab', (req, res) => {
+app.get('/api/faturalab', requirePermission(['cari', 'gelir_takip']), (req, res) => {
   const rows = db.prepare(`
     SELECT h.*, c.cari_adi
     FROM cari_hareketler h
@@ -4165,7 +4152,7 @@ app.get('/api/faturalab', (req, res) => {
 });
 
 // çeki iskonto et (nakite çevir)
-app.post('/api/faturalab/iskonto/:id', (req, res) => {
+app.post('/api/faturalab/iskonto/:id', requirePermission('cari'), (req, res) => {
   const { net_tutar, faiz, bsmv, komisyon, kalan_tutar, tarih, banka } = req.body;
   const eski = db.prepare('SELECT * FROM cari_hareketler WHERE id = ?').get(req.params.id);
   if (!eski) return res.status(404).json({ hata: t(getLang(req), 'cariHareketNotFound') });
@@ -4186,7 +4173,7 @@ app.post('/api/faturalab/iskonto/:id', (req, res) => {
 });
 
 // iskonto edilen faturaların aylık raporu
-app.get('/api/faturalab/iskonto-aylik', (req, res) => {
+app.get('/api/faturalab/iskonto-aylik', requirePermission('cari'), (req, res) => {
   const rows = db.prepare(`
     SELECT h.id, c.cari_adi, h.tutar, h.iskonto_detay, h.tarih
     FROM cari_hareketler h

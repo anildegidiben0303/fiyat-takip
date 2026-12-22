@@ -375,6 +375,12 @@
     justify-content: flex-end;
   }
 
+  /* --- cari ekstre tablosu: çok sütunlu, işlem butonları hep görünür --- */
+  #cariEkstreTable th, #cariEkstreTable td { padding: 7px 6px; font-size: 12px; }
+  #cariEkstreTable th { font-size: 10px; letter-spacing: 0; }
+  #cariEkstreTable th:last-child, #cariEkstreTable td:last-child { position: sticky; right: 0; background: #fff; }
+  #cariEkstreTable th:last-child { background: #f1f5f9; }
+
   /* --- sipariş düzenleme modalı --- */
   #siparisEditModal .modal { max-width: 700px; }
 
@@ -646,7 +652,6 @@
   <button class="tab-btn" id="tabBtnOdemeler" data-tab="odemeler" data-permission="odemeler">💵 Ödemeler</button>
 <button class="tab-btn" id="tabBtnGelirTakip" data-tab="gelirTakip" data-permission="gelir_takip">💸 Gelir Takip</button>
 <button class="tab-btn" id="tabBtnCari" data-tab="cari" data-permission="cari">🧾 Cari</button>
-<button class="tab-btn" id="tabBtnFaturalab" data-tab="faturalab" data-permission="faturalab">🧮 Faturalab</button>
 </div>
 
 <div class="main">
@@ -1199,12 +1204,10 @@
         <div class="empty" id="cariEmptyMsg">Henüz cari kartı yok.</div>
       </div>
     </div>
-  </div>
 
-  <!-- ==================== FATURALAB SEKME ==================== -->
-  <div class="tab-content" id="tabFaturalab">
+    <!-- alınan ödemeler + çek iskontosu (tüm cariler) -->
     <div class="card">
-      <h2>🧮 Faturalab (Alınan Ödemeler / Çek İskontosu)</h2>
+      <h2>🧮 Alınan Ödemeler / Çek İskontosu</h2>
       <div class="search-bar">
         <button class="btn-outline btn-sm" id="btnFaturalabRefresh">🔄 Yenile</button>
       </div>
@@ -1308,58 +1311,6 @@
     <div class="modal-footer">
       <button class="btn-outline" onclick="closePaketAlimModal()">İptal</button>
       <button class="btn-success" id="btnPaketAlimKaydet">💾 Kaydet</button>
-    </div>
-  </div>
-</div>
-
-<!-- faturalab iskonto modal -->
-<div class="modal-overlay" id="faturalabIskontoModal">
-  <div class="modal" style="max-width:520px;">
-    <div class="modal-header">
-      <h3>🧮 İskonto Hesapla</h3>
-      <button class="close-modal" onclick="closeFaturalabIskontoModal()">&times;</button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="faturalabIskontoId">
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px;">
-        <strong id="faturalabIskontoBilgi">—</strong>
-      </div>
-      <div class="form-grid">
-        <div>
-          <label>Faiz (₺)</label>
-          <input type="number" id="faturalabFaizOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
-        </div>
-        <div>
-          <label>BSMV (₺)</label>
-          <input type="number" id="faturalabBsmvOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
-        </div>
-        <div>
-          <label>Komisyon (₺)</label>
-          <input type="number" id="faturalabKomisyonOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
-        </div>
-        <div>
-          <label>Aynı Vadede Kalan (₺)</label>
-          <input type="number" id="faturalabKalanTutar" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
-        </div>
-        <div>
-          <label>Tarih</label>
-          <input type="date" id="faturalabTarih">
-        </div>
-        <div>
-          <label>Banka</label>
-          <input type="text" id="faturalabBanka" placeholder="İskonto yapılan banka">
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-        <div><label style="font-size:12px;">Faiz</label><div id="faturalabFaiz" style="font-weight:700;">₺ 0,00</div></div>
-        <div><label style="font-size:12px;">BSMV</label><div id="faturalabBsmv" style="font-weight:700;">₺ 0,00</div></div>
-        <div><label style="font-size:12px;">Komisyon</label><div id="faturalabKomisyon" style="font-weight:700;">₺ 0,00</div></div>
-        <div><label style="font-size:12px;color:#059669;">Haneye Giren Nakit</label><div id="faturalabNet" style="font-weight:700;color:#059669;font-size:16px;">₺ 0,00</div></div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-outline" onclick="closeFaturalabIskontoModal()">İptal</button>
-      <button class="btn-success" id="btnFaturalabIskontoKaydet">💰 Nakite Çevir</button>
     </div>
   </div>
 </div>
@@ -2210,9 +2161,6 @@
               <input type="checkbox" value="cari" onchange="yetkiDegisti()"> 🧾 Cari
             </label>
             <label style="display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer;background:#fff;padding:4px 10px;border-radius:6px;border:1px solid #e2e8f0;">
-              <input type="checkbox" value="faturalab" onchange="yetkiDegisti()"> 🧮 Faturalab
-            </label>
-            <label style="display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer;background:#fff;padding:4px 10px;border-radius:6px;border:1px solid #e2e8f0;">
               <input type="checkbox" value="kullanicilar" onchange="yetkiDegisti()"> ⚙️ Kullanıcılar
             </label>
           </div>
@@ -2420,7 +2368,7 @@
 
 <!-- cari ekstre modalı -->
 <div class="modal-overlay" id="cariEkstreModal">
-  <div class="modal" style="max-width:820px;">
+  <div class="modal" style="max-width:1500px;">
     <div class="modal-header">
       <h3 id="cariEkstreTitle">📒 Cari Ekstre</h3>
       <button class="close-modal" onclick="closeCariEkstreModal()">&times;</button>
@@ -2443,7 +2391,9 @@
           <thead>
             <tr>
               <th>Tarih</th><th>Tür</th><th>Model</th><th>Açıklama</th><th>Belge No</th>
-              <th>Tutar</th><th>Bakiye</th><th></th>
+              <th>Tutar</th><th>Vade</th><th>Kalan Gün</th><th>Durum</th>
+              <th>Faiz</th><th>BSMV</th><th>Komisyon</th><th>Aynı Vadede Kalan</th><th>Net Nakit</th><th>Banka</th>
+              <th>Bakiye</th><th></th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -2522,6 +2472,58 @@
   </div>
 </div>
 
+<!-- çek iskonto modalı (ekstre modalının üstünde açılması için ondan sonra gelir) -->
+<div class="modal-overlay" id="faturalabIskontoModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <h3>🧮 İskonto Hesapla</h3>
+      <button class="close-modal" onclick="closeFaturalabIskontoModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="faturalabIskontoId">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px;">
+        <strong id="faturalabIskontoBilgi">—</strong>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Faiz (₺)</label>
+          <input type="number" id="faturalabFaizOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
+        </div>
+        <div>
+          <label>BSMV (₺)</label>
+          <input type="number" id="faturalabBsmvOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
+        </div>
+        <div>
+          <label>Komisyon (₺)</label>
+          <input type="number" id="faturalabKomisyonOrani" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
+        </div>
+        <div>
+          <label>Aynı Vadede Kalan (₺)</label>
+          <input type="number" id="faturalabKalanTutar" step="0.01" min="0" value="0" oninput="faturalabIskontoHesapla()">
+        </div>
+        <div>
+          <label>Tarih</label>
+          <input type="date" id="faturalabTarih">
+        </div>
+        <div>
+          <label>Banka</label>
+          <input type="text" id="faturalabBanka" placeholder="İskonto yapılan banka">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+        <div><label style="font-size:12px;">Faiz</label><div id="faturalabFaiz" style="font-weight:700;">₺ 0,00</div></div>
+        <div><label style="font-size:12px;">BSMV</label><div id="faturalabBsmv" style="font-weight:700;">₺ 0,00</div></div>
+        <div><label style="font-size:12px;">Komisyon</label><div id="faturalabKomisyon" style="font-weight:700;">₺ 0,00</div></div>
+        <div><label style="font-size:12px;color:#059669;">Haneye Giren Nakit</label><div id="faturalabNet" style="font-weight:700;color:#059669;font-size:16px;">₺ 0,00</div></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeFaturalabIskontoModal()">İptal</button>
+      <button class="btn-success" id="btnFaturalabIskontoKaydet">💰 Nakite Çevir</button>
+    </div>
+  </div>
+</div>
+
 <script src="i18n.js"></script>
 <script>
   // --- Firma Yapılandırması (sunucudan alınır) ---
@@ -2586,7 +2588,6 @@
     el = document.getElementById('tabBtnOdemeler'); if (el) el.childNodes[0].textContent = '💵 ' + t('tabs.odemeler');
 el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textContent = '💸 ' + t('tabs.gelirTakip');
     el = document.getElementById('tabBtnCari'); if (el) el.childNodes[0].textContent = '🧾 ' + t('tabs.cari');
-    el = document.getElementById('tabBtnFaturalab'); if (el) el.childNodes[0].textContent = '🧮 ' + t('tabs.faturalab');
 
     // Card titles
     el = document.getElementById('cardTitleYeniFiyat'); if (el) el.innerHTML = '📝 ' + t('fiyatlar.addTitle');
@@ -2727,8 +2728,8 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'Gelir': 'odemeler.weekGelir', 'Gider': 'odemeler.weekGider',
       'Gelirler': 'odemeler.weekGelirler', 'Giderler': 'odemeler.weekGiderler',
       'Net:': 'odemeler.weekBakiye',
-      // --- Faturalab ---
-      'Faturalab (Alınan Ödemeler / Çek İskontosu)': 'faturalab.title',
+      // --- Alınan ödemeler / iskonto (cari) ---
+      'Alınan Ödemeler / Çek İskontosu': 'faturalab.title',
       'Aylık İskonto Raporu': 'faturalab.iskontoTitle',
       'Cari': 'faturalab.colCari', 'Belge/Çek No': 'faturalab.colBelgeCek',
       'Ödeme Şekli': 'cari.fieldOdemeSekli', 'Kalan Gün': 'faturalab.colKalanGun',
@@ -2739,7 +2740,7 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'İskonto Hesapla': 'faturalab.iskontoHesapla',
       'Faiz (₺)': 'faturalab.fieldFaiz', 'BSMV (₺)': 'faturalab.fieldBsmv',
       'Komisyon (₺)': 'faturalab.fieldKomisyon',
-      'Aynı Vadede Kalan (₺)': 'faturalab.fieldKalan',
+      'Aynı Vadede Kalan (₺)': 'faturalab.fieldKalan', 'Aynı Vadede Kalan': 'faturalab.colKalan',
       'İskonto yapılan banka': 'faturalab.bankaPlaceholder',
       'Haneye Giren Nakit': 'faturalab.haneyeGiren',
       'Nakite Çevir': 'faturalab.nakiteCevir',
@@ -7522,8 +7523,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', function() {
     if (this.dataset.tab === 'odemeler') loadOdemeler();
     if (this.dataset.tab === 'gelirTakip') { loadGelirHaftalik(); loadGelirAlinanOdemeler(); loadGelirKrediler(); }
-    if (this.dataset.tab === 'cari') loadCariList(cariSearchInput?.value || '');
-    if (this.dataset.tab === 'faturalab') loadFaturalab();
+    if (this.dataset.tab === 'cari') { loadCariList(cariSearchInput?.value || ''); loadFaturalab(); }
   });
 });
 
@@ -8290,7 +8290,7 @@ let _cariEkstreCariId = null;
 let _cariEkstreHareketler = [];
 
 cariSearchInput.addEventListener('input', () => loadCariList(cariSearchInput.value));
-document.getElementById('btnCariRefresh').addEventListener('click', () => { cariSearchInput.value = ''; loadCariList(''); });
+document.getElementById('btnCariRefresh').addEventListener('click', () => { cariSearchInput.value = ''; loadCariList(''); loadFaturalab(); });
 document.getElementById('btnCariEkle').addEventListener('click', () => openCariKartModal());
 document.getElementById('btnCariKartKaydet').addEventListener('click', cariKartKaydet);
 document.getElementById('btnCariHareketKaydet').addEventListener('click', cariHareketKaydet);
@@ -8436,6 +8436,7 @@ async function cariKartSil(id) {
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' })); return alert('Hata: ' + err.hata); }
   showToast('🗑 ' + t('cari.toastDeleted'));
   loadCariList(cariSearchInput.value);
+  loadFaturalab();
 }
 
 // --- Cari Ekstre ---
@@ -8509,7 +8510,7 @@ function renderCariEkstreTablosu() {
     tr.innerHTML = `
       <td></td>
       <td style="font-weight:700;color:#475569;">📌 Önceki Bakiye</td>
-      <td></td><td></td><td></td><td></td>
+      <td colspan="13"></td>
       <td class="price" style="font-weight:700;color:${bakiye > 0 ? '#dc2626' : (bakiye < 0 ? '#059669' : '#64748b')};">₺ ${formatPara(bakiye)}</td>
       <td></td>
     `;
@@ -8525,6 +8526,9 @@ function renderCariEkstreTablosu() {
     else if (turKey === 'tahsilat') { bakiye += h.tutar; }
 
     const otomatik = !!h.kaynak;
+    const tahsilat = h.tur === 'tahsilat';
+    const iskonto = tahsilat ? iskontoDetayi(h) : null;
+    const isk = (alan, stil) => '<td style="white-space:nowrap;' + (stil || '') + '">' + (iskonto ? '₺ ' + formatPara(iskonto[alan] || 0) : '—') + '</td>';
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${formatTarih(h.tarih)}</td>
@@ -8533,9 +8537,14 @@ function renderCariEkstreTablosu() {
       <td>${esc(h.aciklama || '-')}${h.odeme_sekli ? ' <span style="color:#94a3b8;font-size:11px;">(' + esc(h.odeme_sekli) + ')</span>' : ''}</td>
       <td>${esc(h.belge_no || '-')}</td>
       <td style="font-weight:600;color:${otomatik ? 'var(--text-primary)' : '#dc2626'};white-space:nowrap;">₺ ${formatPara(h.tutar)}</td>
+      <td style="white-space:nowrap;">${h.vade ? formatTarih(h.vade) : '—'}</td>
+      <td style="white-space:nowrap;">${tahsilat ? kalanGunHTML(vadeKalanGun(h.vade)) : '—'}</td>
+      <td style="white-space:nowrap;">${tahsilat ? alinanOdemeDurumHTML(h, iskonto) : '—'}</td>
+      ${isk('faiz')}${isk('bsmv')}${isk('komisyon')}${isk('kalan_tutar')}${isk('net_tutar', 'font-weight:700;color:#059669;')}
+      <td>${iskonto && iskonto.banka ? esc(iskonto.banka) : '—'}</td>
       <td class="price" style="font-weight:700;color:${bakiye > 0 ? '#dc2626' : (bakiye < 0 ? '#059669' : '#64748b')};">₺ ${formatPara(bakiye)}</td>
       <td style="white-space:nowrap;">
-        ${otomatik ? '<span style="color:#94a3b8;font-size:12px;" title="Faturadan otomatik oluşturuldu, buradan düzenlenemez">🔒</span>' : '<button class="btn-outline btn-sm" onclick="openCariHareketModal(' + _cariEkstreCariId + ', ' + h.id + ')" title="Düzenle">✏️</button> <button class="btn-danger btn-sm" onclick="cariHareketSil(' + h.id + ')" title="Sil">🗑</button>'}
+        ${tahsilat && !iskonto && h.vade ? '<button class="btn-primary btn-sm" onclick="openFaturalabIskontoModal(' + h.id + ')">🧮 İskonto</button> ' : ''}${otomatik ? '<span style="color:#94a3b8;font-size:12px;" title="Faturadan otomatik oluşturuldu, buradan düzenlenemez">🔒</span>' : '<button class="btn-outline btn-sm" onclick="openCariHareketModal(' + _cariEkstreCariId + ', ' + h.id + ')" title="Düzenle">✏️</button> <button class="btn-danger btn-sm" onclick="cariHareketSil(' + h.id + ')" title="Sil">🗑</button>'}
       </td>
     `;
     tbody.appendChild(tr);
@@ -8618,6 +8627,7 @@ async function cariHareketKaydet() {
   showToast('✅ ' + t('cari.toastHareketSaved'));
   closeCariHareketModal();
   loadCariList(cariSearchInput.value);
+  loadFaturalab();
   if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 }
 
@@ -8627,6 +8637,7 @@ async function cariHareketSil(id) {
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Sunucu hatası' })); return alert('Hata: ' + err.hata); }
   showToast('🗑 ' + t('cari.toastHareketDeleted'));
   loadCariList(cariSearchInput.value);
+  loadFaturalab();
   if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 }
 
@@ -8858,12 +8869,35 @@ document.getElementById('paketMalzemeModal').addEventListener('click', function(
 document.getElementById('paketAlimModal').addEventListener('click', function(e) { if (e.target === this) closePaketAlimModal(); });
 
 // ==============================
-// FATURALAB (alınan ödemeler + çek iskontosu)
+// ALINAN ÖDEMELER + ÇEK İSKONTOSU (cari sayfası)
 // ==============================
 let faturalabRows = [];
 let faturalabIskontoHareket = null;
 
+function iskontoDetayi(h) {
+  try { return h.iskonto_detay ? JSON.parse(h.iskonto_detay) : null; } catch(e) { return null; }
+}
+
+function vadeKalanGun(vade) {
+  if (!vade) return null;
+  const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+  return Math.round((new Date(vade + 'T00:00:00') - bugun) / 86400000);
+}
+
+function kalanGunHTML(kalan) {
+  if (kalan == null) return '—';
+  return kalan < 0 ? '<span style="color:#dc2626;">' + Math.abs(kalan) + ' gün gecikti</span>' : kalan + ' gün';
+}
+
+function alinanOdemeDurumHTML(h, iskonto) {
+  const rozet = (bg, renk, metin) => '<span style="background:' + bg + ';color:' + renk + ';font-size:11px;padding:2px 6px;border-radius:4px;">' + metin + '</span>';
+  if (iskonto) return rozet('#dcfce7', '#059669', 'İskonto Edildi');
+  if (h.vade) return rozet('#fef3c7', '#b45309', 'Vadeli');
+  return rozet('#e0f2fe', '#0369a1', 'Nakit');
+}
+
 async function loadFaturalab() {
+  loadFaturalabIskontoAylik();
   const tbody = document.querySelector('#faturalabTable tbody');
   const empty = document.getElementById('faturalabEmpty');
   try {
@@ -8875,11 +8909,6 @@ async function loadFaturalab() {
     empty.style.display = 'none';
     faturalabRows.forEach(function(h) {
       const iskonto = h._iskonto;
-      const kalan = h._kalanGun;
-      let durumHtml;
-      if (iskonto) durumHtml = '<span style="background:#dcfce7;color:#059669;font-size:11px;padding:2px 6px;border-radius:4px;">İskonto Edildi</span>';
-      else if (h.vade) durumHtml = '<span style="background:#fef3c7;color:#b45309;font-size:11px;padding:2px 6px;border-radius:4px;">Vadeli</span>';
-      else durumHtml = '<span style="background:#e0f2fe;color:#0369a1;font-size:11px;padding:2px 6px;border-radius:4px;">Nakit</span>';
       const tr = document.createElement('tr');
       tr.innerHTML =
         '<td style="font-weight:600;">' + esc(h.cari_adi || '—') + '</td>' +
@@ -8888,13 +8917,13 @@ async function loadFaturalab() {
         '<td class="price">₺ ' + formatPara(h.tutar) + (iskonto ? '<br><span style="color:#059669;font-size:11px;">Net: ₺ ' + formatPara(iskonto.net_tutar) + '</span><br><span style="font-size:10px;color:#64748b;">Faiz: ₺ ' + formatPara(iskonto.faiz) + ' · BSMV: ₺ ' + formatPara(iskonto.bsmv) + ' · Kom: ₺ ' + formatPara(iskonto.komisyon) + (iskonto.kalan_tutar ? ' · Kalan: ₺ ' + formatPara(iskonto.kalan_tutar) : '') + '</span>' : '') + '</td>' +
         '<td>' + formatTarih(h.tarih) + '</td>' +
         '<td>' + (h.vade ? formatTarih(h.vade) : '—') + '</td>' +
-        '<td>' + (kalan != null ? (kalan < 0 ? '<span style="color:#dc2626;">' + Math.abs(kalan) + ' gün gecikti</span>' : kalan + ' gün') : '—') + '</td>' +
-        '<td>' + durumHtml + '</td>' +
+        '<td>' + kalanGunHTML(h._kalanGun) + '</td>' +
+        '<td>' + alinanOdemeDurumHTML(h, iskonto) + '</td>' +
         '<td>' + (iskonto && iskonto.banka ? esc(iskonto.banka) : '—') + '</td>' +
         '<td style="white-space:nowrap;">' + (!iskonto && h.vade ? '<button class="btn-primary btn-sm" onclick="openFaturalabIskontoModal(' + h.id + ')">🧮 İskonto</button>' : '') + '</td>';
       tbody.appendChild(tr);
     });
-    loadFaturalabIskontoAylik();
+    setTimeout(translateDOM, 100);
   } catch(e) { empty.textContent = 'Yüklenemedi'; empty.style.display = 'block'; }
 }
 
@@ -8931,11 +8960,11 @@ async function loadFaturalabIskontoAylik() {
 }
 
 function openFaturalabIskontoModal(id) {
-  const h = faturalabRows.find(x => x.id === id);
+  const h = faturalabRows.find(x => x.id === id) || _cariEkstreHareketler.find(x => x.id === id);
   if (!h) return;
   faturalabIskontoHareket = h;
   document.getElementById('faturalabIskontoId').value = id;
-  document.getElementById('faturalabIskontoBilgi').innerHTML = esc(h.cari_adi || '') + ' — Çek No: ' + esc(h.belge_no || '—') + ' — Tutar: ₺ ' + formatPara(h.tutar) + ' — Vade: ' + (h.vade ? formatTarih(h.vade) : '—') + ' — Kalan: ' + (h._kalanGun != null ? h._kalanGun + ' gün' : '—');
+  document.getElementById('faturalabIskontoBilgi').innerHTML = esc(h.cari_adi || '') + ' — Çek No: ' + esc(h.belge_no || '—') + ' — Tutar: ₺ ' + formatPara(h.tutar) + ' — Vade: ' + (h.vade ? formatTarih(h.vade) : '—') + ' — Kalan: ' + (h.vade ? vadeKalanGun(h.vade) + ' gün' : '—');
   document.getElementById('faturalabFaizOrani').value = '';
   document.getElementById('faturalabBsmvOrani').value = '';
   document.getElementById('faturalabKomisyonOrani').value = '';
@@ -8985,6 +9014,7 @@ document.getElementById('btnFaturalabIskontoKaydet').addEventListener('click', a
   closeFaturalabIskontoModal();
   loadFaturalab();
   loadCariList(cariSearchInput.value);
+  if (_cariEkstreCariId) loadCariEkstre(_cariEkstreCariId);
 });
 
 // Gelir takip sayfasındaki "Alınan Ödemeler" bölümü
@@ -9001,10 +9031,6 @@ async function loadGelirAlinanOdemeler() {
     empty.style.display = 'none';
     rows.forEach(function(h) {
       const iskonto = h._iskonto;
-      let durum;
-      if (iskonto) durum = '<span style="background:#dcfce7;color:#059669;font-size:11px;padding:2px 6px;border-radius:4px;">İskonto Edildi</span>';
-      else if (h.vade) durum = '<span style="background:#fef3c7;color:#b45309;font-size:11px;padding:2px 6px;border-radius:4px;">Vadeli</span>';
-      else durum = '<span style="background:#e0f2fe;color:#0369a1;font-size:11px;padding:2px 6px;border-radius:4px;">Nakit</span>';
       const tr = document.createElement('tr');
       tr.innerHTML =
         '<td style="font-weight:600;">' + esc(h.cari_adi || '—') + '</td>' +
@@ -9012,7 +9038,7 @@ async function loadGelirAlinanOdemeler() {
         '<td>' + esc(h.odeme_sekli || '—') + '</td>' +
         '<td class="price">₺ ' + formatPara(h.tutar) + '</td>' +
         '<td>' + (h.vade ? formatTarih(h.vade) : '—') + '</td>' +
-        '<td>' + durum + '</td>' +
+        '<td>' + alinanOdemeDurumHTML(h, iskonto) + '</td>' +
         '<td class="price" style="font-weight:700;color:#059669;">' + (iskonto ? '₺ ' + formatPara(iskonto.net_tutar) : '—') + '</td>';
       tbody.appendChild(tr);
     });

@@ -49,8 +49,7 @@ const TRANSLATIONS = {
       gerceklesen: 'Gerçekleşen',
       odemeler: 'Ödemeler',
       gelirTakip: 'Gelir Takip',
-      cari: 'Cari',
-      faturalab: 'Faturalab'
+      cari: 'Cari'
     },
 
     // --- Fiyatlar ---
@@ -375,13 +374,13 @@ const TRANSLATIONS = {
 
     // --- Faturalab ---
     faturalab: {
-      title: 'Faturalab (Alınan Ödemeler / Çek İskontosu)',
+      title: 'Alınan Ödemeler / Çek İskontosu',
       colCari: 'Cari', colBelgeCek: 'Belge/Çek No', colOdemeSekli: 'Ödeme Şekli',
       colTutar: 'Tutar', colTarih: 'Tarih', colVade: 'Vade', colKalanGun: 'Kalan Gün',
       colDurum: 'Durum', colBanka: 'Banka',
       empty: 'Alınan ödeme yok.',
       iskontoTitle: 'Aylık İskonto Raporu',
-      colAy: 'Ay', colFaiz: 'Faiz', colBsmv: 'BSMV', colKomisyon: 'Komisyon', colNetNakit: 'Net Nakit',
+      colAy: 'Ay', colFaiz: 'Faiz', colBsmv: 'BSMV', colKomisyon: 'Komisyon', colNetNakit: 'Net Nakit', colKalan: 'Aynı Vadede Kalan',
       iskontoEmpty: 'İskonto edilmiş fatura yok.',
       iskontoHesapla: 'İskonto Hesapla',
       fieldFaiz: 'Faiz (₺)', fieldBsmv: 'BSMV (₺)', fieldKomisyon: 'Komisyon (₺)', fieldKalan: 'Aynı Vadede Kalan (₺)',
@@ -472,8 +471,7 @@ const TRANSLATIONS = {
       gerceklesen: 'Actual Costs',
       odemeler: 'Payments',
       gelirTakip: 'Revenue',
-      cari: 'Accounts',
-      faturalab: 'Invoice Lab'
+      cari: 'Accounts'
     },
 
     fiyatlar: {
@@ -789,13 +787,13 @@ const TRANSLATIONS = {
 
     // --- Faturalab ---
     faturalab: {
-      title: 'Invoice Lab (Received Payments / Check Discount)',
+      title: 'Received Payments / Check Discount',
       colCari: 'Account', colBelgeCek: 'Doc/Check No', colOdemeSekli: 'Method',
       colTutar: 'Amount', colTarih: 'Date', colVade: 'Due Date', colKalanGun: 'Days Left',
       colDurum: 'Status', colBanka: 'Bank',
       empty: 'No received payments.',
       iskontoTitle: 'Monthly Discount Report',
-      colAy: 'Month', colFaiz: 'Interest', colBsmv: 'BSMV', colKomisyon: 'Commission', colNetNakit: 'Net Cash',
+      colAy: 'Month', colFaiz: 'Interest', colBsmv: 'BSMV', colKomisyon: 'Commission', colNetNakit: 'Net Cash', colKalan: 'Remaining at Same Term',
       iskontoEmpty: 'No discounted invoices.',
       iskontoHesapla: 'Calculate Discount',
       fieldFaiz: 'Interest (₺)', fieldBsmv: 'BSMV (₺)', fieldKomisyon: 'Commission (₺)', fieldKalan: 'Remaining at Same Term (₺)',
