@@ -2928,7 +2928,7 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
     tarih: g.tarih
   }));
 
-  // tüm gelirleri getir (cari alınan ödemeler; çekler vade tarihine göre, iskonto edilenler net + iskonto tarihiyle yansır)
+  // tüm gelirleri getir (cari alınan ödemeler; çekler vade tarihine göre; iskonto edilenlerin neti iskonto tarihinde, aynı vadede kalan kısmı vadesinde yansır)
   const gelirlerRaw = db.prepare(`
     SELECT h.id, c.cari_adi AS musteri_adi, c.cari_adi AS firma_adi, h.tutar AS toplam_tutar, h.tutar AS nakit_tutar, 0 AS cek_toplam, '' AS cek_detay, COALESCE(NULLIF(h.vade,''), h.tarih) AS tarih, '' AS odeme_turu, '[]' AS tfs_detay, h.durum, h.iskonto_detay
     FROM cari_hareketler h
@@ -2937,18 +2937,21 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
     ORDER BY COALESCE(NULLIF(h.vade,''), h.tarih) ASC
   `).all();
 
-  const gelirler = gelirlerRaw.map(g => {
+  const gelirler = gelirlerRaw.flatMap(g => {
     if (g.durum === 'iskonto_edildi' && g.iskonto_detay) {
       try {
         const d = JSON.parse(g.iskonto_detay);
         if (parseFloat(d.net_tutar) > 0) {
+          const kalan = parseFloat(d.kalan_tutar) || 0;
+          const kalanKayit = kalan > 0 ? [{ ...g, toplam_tutar: kalan, nakit_tutar: kalan }] : [];
           g.toplam_tutar = d.net_tutar;
           g.nakit_tutar = d.net_tutar;
           if (d.tarih) g.tarih = d.tarih;
+          return [g, ...kalanKayit];
         }
       } catch(e) {}
     }
-    return g;
+    return [g];
   });
 
   // çekleri kendi vade tarihlerine göre ayrıştır
