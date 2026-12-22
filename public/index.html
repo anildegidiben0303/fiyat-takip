@@ -8,7 +8,7 @@
   /* ===== TEMA DEĞİŞKENLERİ ===== */
   :root, [data-theme="mavi"] {
     --bg-page: #f0f2f5; --bg-card: #ffffff; --bg-input: #ffffff;
-    --bg-header: #1e293b; --bg-header-text: #ffffff;
+    --bg-header: #2a0a0d; --bg-header-text: #ffffff;
     --bg-row-hover: #f8fafc; --bg-th: #f1f5f9;
     --bg-modal-overlay: rgba(0,0,0,0.6); --bg-lightbox: rgba(0,0,0,0.85);
     --text-primary: #1a1a2e; --text-secondary: #64748b; --text-muted: #94a3b8;
@@ -84,52 +84,77 @@
     min-height: 100vh;
   }
 
+  /* ===== ÜST ALAN: logo, menü ve kullanıcı tek şeritte ===== */
+  @font-face { font-family: 'Hanken Grotesk'; src: url('hanken-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: 'Hanken Grotesk'; src: url('hanken-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC; }
   .topbar {
-    background: var(--bg-header);
-    color: var(--bg-header-text);
-    padding: 14px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    position: sticky; top: 0; z-index: 500;
+    background: var(--bg-header); color: var(--bg-header-text);
+    font-family: 'Hanken Grotesk', 'Segoe UI', system-ui, sans-serif;
+    display: flex; align-items: center; gap: 0 28px;
+    min-height: 76px; padding: 0 24px;
   }
-  .topbar h1 { font-size: 20px; letter-spacing: 1px; }
-  .topbar .ip-info { font-size: 13px; color: var(--text-muted); }
+  .topbar button { font-family: inherit; }
+  .topbar button:focus-visible, .theme-dot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .topbar h1 { flex: none; font-size: 22px; line-height: 1; }
+  .topbar h1 img { display: block; height: 42px; width: auto; }
+  .topbar h1 img.logo-kutulu { height: 52px; padding: 4px 8px; background: #fff; border-radius: 8px; }
 
-  /* --- sekme (tab) --- */
-  .tab-bar {
-    display: flex;
-    background: var(--bg-card);
-    border-bottom: 2px solid var(--border-default);
-    padding: 0 8px;
-    gap: 0;
-  }
+  .tab-bar { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
   .tab-btn {
-    padding: 14px 28px;
-    border: none;
-    background: none;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    cursor: pointer;
-    border-bottom: 3px solid transparent;
-    margin-bottom: -2px;
-    transition: all 0.15s;
+    flex: none; height: 44px; padding: 0 15px;
+    background: none; border-radius: 22px;
+    font-size: 15px; font-weight: 500; white-space: nowrap;
+    color: #dcc9c8; transition: background 0.15s, color 0.15s;
   }
-  .tab-btn:hover { color: var(--text-heading); }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
+  .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.09); }
+  .tab-btn:focus-visible { outline-offset: -3px !important; }
+  .tab-btn.active { background: #fff; color: var(--bg-header); font-weight: 600; }
+
+  .topbar .ip-info { flex: none; display: flex; align-items: center; gap: 4px; }
+  .ust-dugme {
+    position: relative; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: none; color: #f3e9e8; font-size: 14px; font-weight: 500;
   }
-  .tab-btn .badge {
-    display: inline-block;
-    background: var(--danger);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 10px;
-    margin-left: 6px;
-    vertical-align: middle;
+  .ust-dugme:hover { background: rgba(255,255,255,0.09); }
+  .ust-dugme svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .bildirim-kutu { position: relative; display: inline-block; }
+  #bildirimSayac {
+    position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px;
+    border-radius: 9px; background: #d9141c; color: #fff; box-shadow: 0 0 0 2px var(--bg-header);
+    font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+  }
+  #bildirimPaneli {
+    position: absolute; right: 0; top: 54px; width: 380px; max-height: 420px; overflow-y: auto;
+    padding: 12px; border-radius: 12px; background: #fff; color: #1e293b; text-align: left;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22); z-index: 2000;
+  }
+  #themeSelector { display: flex; align-items: center; gap: 6px; margin: 0 10px; }
+  .theme-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,0.28); }
+  #userInfoDisplay { display: flex; align-items: center; gap: 10px; margin-left: 6px; padding-left: 16px; border-left: 1px solid rgba(255,255,255,0.18); }
+  #userInfoDisplay:empty { display: none; }
+  .kullanici-harf { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #d9141c; color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+  .kullanici-ad { display: block; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.25; }
+  .kullanici-rol { display: block; color: #cdb6b5; font-size: 13px; line-height: 1.25; }
+  @media (max-width: 1420px) { #logoutLabel { display: none; } }
+  @media (max-width: 1240px) {
+    .topbar { flex-wrap: wrap; justify-content: space-between; padding: 10px 16px; }
+    .tab-bar { order: 3; flex-basis: 100%; margin-top: 6px; }
+  }
+  @media (max-width: 768px) {
+    .topbar { position: static; gap: 0 8px; }
+    .topbar h1 img { height: 32px; }
+    #themeSelector { order: 9; margin: 0 4px; }
+    #userInfoDisplay { padding-left: 4px; margin-left: 0; border-left: 0; }
+    .kullanici-metin { display: none; }
+    #bildirimPaneli { position: fixed; left: 16px; right: 16px; top: 68px; width: auto; }
+  }
+  @media (max-width: 520px) {
+    .topbar .ip-info { gap: 0; }
+    .ust-dugme { min-width: 40px; padding: 0 8px; }
+    #themeSelector { display: none; }
   }
 
   .tab-content { display: none; }
@@ -443,7 +468,6 @@
     .form-grid { grid-template-columns: 1fr; }
     table { font-size: 12px; }
     th, td { padding: 6px 8px; }
-    .tab-btn { padding: 12px 16px; font-size: 14px; }
     .summary-cards { flex-direction: column; }
   }
   #bantView{display:none}#bantView.active{display:block}
@@ -615,25 +639,39 @@
 </div>
 
 <div class="topbar">
-  <h1><img src="logo.png" id="topbarLogo" alt="" style="height:60px;vertical-align:middle;"></h1>
+  <h1><img src="logo-acik.png" id="topbarLogo" alt=""></h1>
+  <!-- sekme (tab) bar -->
+  <div class="tab-bar" role="navigation" aria-label="Bölümler">
+    <button class="tab-btn active" id="tabBtnFiyatlar" data-tab="fiyatlar" data-permission="fiyatlar">Fiyatlar</button>
+    <button class="tab-btn" id="tabBtnSiparisler" data-tab="siparisler" data-permission="siparisler">Siparişler</button>
+    <button class="tab-btn" id="tabBtnGerceklesen" data-tab="gerceklesen" data-permission="gerceklesen">Gerçekleşen</button>
+    <button class="tab-btn" id="tabBtnOdemeler" data-tab="odemeler" data-permission="odemeler">Ödemeler</button>
+    <button class="tab-btn" id="tabBtnGelirTakip" data-tab="gelirTakip" data-permission="gelir_takip">Gelir Takip</button>
+    <button class="tab-btn" id="tabBtnCari" data-tab="cari" data-permission="cari">Cari</button>
+  </div>
   <span class="ip-info" id="ipInfo">
-    <span id="userInfoDisplay" style="margin-right:12px;font-weight:600;"></span>
-    <span style="position:relative;display:inline-block;margin-right:8px;">
-      <button class="btn-outline btn-sm" id="btnBildirimler" onclick="toggleBildirimPaneli()" title="Bildirimler" style="color:#000;border-color:#000;position:relative;">
-        🔔
-        <span id="bildirimSayac" style="position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;border-radius:10px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;display:none;">0</span>
+    <span class="bildirim-kutu">
+      <button class="ust-dugme" id="btnBildirimler" onclick="toggleBildirimPaneli()" title="Bildirimler" aria-label="Bildirimler">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5.5a6 6 0 0 1 12 0V16l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+        <span id="bildirimSayac" style="display:none;">0</span>
       </button>
-      <div id="bildirimPaneli" style="display:none;position:absolute;right:0;top:34px;width:380px;max-height:420px;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;padding:12px;text-align:left;color:#1e293b;"></div>
+      <div id="bildirimPaneli" style="display:none;"></div>
     </span>
-    <button class="btn-outline btn-sm" id="btnKullaniciYonetimi" onclick="openKullaniciModal()" title="Kullanıcı Yönetimi" style="color:#000;border-color:#000;margin-right:8px;display:none;">⚙️</button>
-    <button class="btn-outline btn-sm" id="btnLangToggle" onclick="toggleLang()" title="Dil Değiştir / Switch Language" style="color:#000;border-color:#000;margin-right:8px;">🌐 <span id="langLabel">TR</span></button>
-    <span style="margin-right:8px;display:flex;gap:4px;align-items:center;" id="themeSelector">
-      <span class="theme-dot" data-theme="mavi" title="Mavi Tema" style="width:16px;height:16px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid #fff;" onclick="setTheme('mavi')"></span>
-      <span class="theme-dot" data-theme="yesil" title="Yeşil Tema" style="width:16px;height:16px;border-radius:50%;background:#10b981;cursor:pointer;border:2px solid transparent;" onclick="setTheme('yesil')"></span>
-      <span class="theme-dot" data-theme="mor" title="Mor Tema" style="width:16px;height:16px;border-radius:50%;background:#8b5cf6;cursor:pointer;border:2px solid transparent;" onclick="setTheme('mor')"></span>
-      <span class="theme-dot" data-theme="koyu" title="Koyu Tema" style="width:16px;height:16px;border-radius:50%;background:#1e293b;cursor:pointer;border:2px solid transparent;" onclick="setTheme('koyu')"></span>
+    <button class="ust-dugme" id="btnKullaniciYonetimi" onclick="openKullaniciModal()" title="Kullanıcı Yönetimi" aria-label="Kullanıcı Yönetimi" style="display:none;">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+    <button class="ust-dugme" id="btnLangToggle" onclick="toggleLang()" title="Dil Değiştir / Switch Language"><span id="langLabel">TR</span></button>
+    <span id="themeSelector">
+      <span class="theme-dot" data-theme="mavi" title="Mavi Tema" style="background:#3b82f6;" onclick="setTheme('mavi')"></span>
+      <span class="theme-dot" data-theme="yesil" title="Yeşil Tema" style="background:#10b981;" onclick="setTheme('yesil')"></span>
+      <span class="theme-dot" data-theme="mor" title="Mor Tema" style="background:#8b5cf6;" onclick="setTheme('mor')"></span>
+      <span class="theme-dot" data-theme="koyu" title="Koyu Tema" style="background:#1e293b;" onclick="setTheme('koyu')"></span>
     </span>
-    <button class="btn-outline btn-sm" onclick="logout()" title="Çıkış Yap" style="color:#000;border-color:#000;">🚪 Çıkış</button>
+    <span id="userInfoDisplay"></span>
+    <button class="ust-dugme" onclick="logout()" title="Çıkış Yap" aria-label="Çıkış Yap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h9M17 8.5l3.5 3.5-3.5 3.5"/></svg>
+      <span id="logoutLabel">Çıkış</span>
+    </button>
   </span>
 </div>
 
@@ -643,16 +681,6 @@
   <option value="DEFACTO">
   <option value="CIVIL">
 </datalist>
-
-<!-- sekme (tab) bar -->
-<div class="tab-bar">
-  <button class="tab-btn active" id="tabBtnFiyatlar" data-tab="fiyatlar" data-permission="fiyatlar">📋 Fiyatlar</button>
-  <button class="tab-btn" id="tabBtnSiparisler" data-tab="siparisler" data-permission="siparisler">📦 Siparişler</button>
-  <button class="tab-btn" id="tabBtnGerceklesen" data-tab="gerceklesen" data-permission="gerceklesen">💰 Gerçekleşen</button>
-  <button class="tab-btn" id="tabBtnOdemeler" data-tab="odemeler" data-permission="odemeler">💵 Ödemeler</button>
-<button class="tab-btn" id="tabBtnGelirTakip" data-tab="gelirTakip" data-permission="gelir_takip">💸 Gelir Takip</button>
-<button class="tab-btn" id="tabBtnCari" data-tab="cari" data-permission="cari">🧾 Cari</button>
-</div>
 
 <div class="main">
 
@@ -2531,6 +2559,8 @@
       img.parentNode.insertBefore(span, img);
     }
     if (loginLogo) { loginLogo.alt = APP_CONFIG.companyName; loginLogo.onerror = function() { logoFallback(loginLogo, '32px'); }; }
+    // Açık renkli logo yalnızca Esa Moda'ya ait; diğer firmalarda kendi logo.png dosyası beyaz zeminde gösterilir
+    if (topbarLogo && APP_CONFIG.companySlug !== 'esamoda') { topbarLogo.src = 'logo.png'; topbarLogo.classList.add('logo-kutulu'); }
     if (topbarLogo) { topbarLogo.alt = APP_CONFIG.companyName; topbarLogo.onerror = function() { logoFallback(topbarLogo, '22px'); }; }
   }
 
@@ -2544,7 +2574,7 @@
       d.style.border = d.dataset.theme === theme ? '2px solid #fff' : '2px solid transparent';
     });
   }
-  document.documentElement.setAttribute('data-theme', getTheme());
+  setTheme(getTheme());
 
   // --- Dil göstergesi ---
   (function() {
@@ -2564,12 +2594,12 @@
     el = document.getElementById('btnLogin'); if (el) el.textContent = t('login.loginBtn');
 
     // Tabs
-    el = document.getElementById('tabBtnFiyatlar'); if (el) el.childNodes[0].textContent = '📋 ' + t('tabs.fiyatlar');
-    el = document.getElementById('tabBtnSiparisler'); if (el) el.childNodes[0].textContent = '📦 ' + t('tabs.siparisler');
-    el = document.getElementById('tabBtnGerceklesen'); if (el) el.childNodes[0].textContent = '💰 ' + t('tabs.gerceklesen');
-    el = document.getElementById('tabBtnOdemeler'); if (el) el.childNodes[0].textContent = '💵 ' + t('tabs.odemeler');
-el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textContent = '💸 ' + t('tabs.gelirTakip');
-    el = document.getElementById('tabBtnCari'); if (el) el.childNodes[0].textContent = '🧾 ' + t('tabs.cari');
+    el = document.getElementById('tabBtnFiyatlar'); if (el) el.childNodes[0].textContent = t('tabs.fiyatlar');
+    el = document.getElementById('tabBtnSiparisler'); if (el) el.childNodes[0].textContent = t('tabs.siparisler');
+    el = document.getElementById('tabBtnGerceklesen'); if (el) el.childNodes[0].textContent = t('tabs.gerceklesen');
+    el = document.getElementById('tabBtnOdemeler'); if (el) el.childNodes[0].textContent = t('tabs.odemeler');
+el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textContent = t('tabs.gelirTakip');
+    el = document.getElementById('tabBtnCari'); if (el) el.childNodes[0].textContent = t('tabs.cari');
 
     // Card titles
     el = document.getElementById('cardTitleYeniFiyat'); if (el) el.innerHTML = '📝 ' + t('fiyatlar.addTitle');
@@ -2597,7 +2627,7 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
     el = document.getElementById('optAllTypes'); if (el) el.textContent = t('odemeler.filterAllTypes');
 
     // Topbar buttons
-    el = document.querySelector('[title="Çıkış Yap"]'); if (el) el.innerHTML = '🚪 ' + t('topbar.logout');
+    el = document.getElementById('logoutLabel'); if (el) el.textContent = t('topbar.logout');
 
     // Language label
     el = document.getElementById('langLabel'); if (el) el.textContent = getLang() === 'tr' ? 'TR' : 'EN';
@@ -2936,7 +2966,10 @@ function updateUIForRole() {
 
   // Kullanıcı adı
   if (user) {
-    document.getElementById('userInfoDisplay').textContent = '👤 ' + user.username + ' (' + user.rol + ')';
+    const ad = user.username || '';
+    document.getElementById('userInfoDisplay').innerHTML =
+      '<span class="kullanici-harf" aria-hidden="true">' + esc(ad.charAt(0).toLocaleUpperCase('tr')) + '</span>' +
+      '<span class="kullanici-metin"><span class="kullanici-ad">' + esc(ad) + '</span><span class="kullanici-rol">' + esc(user.rol || '') + '</span></span>';
   }
 }
 
