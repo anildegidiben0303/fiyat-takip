@@ -588,6 +588,16 @@ try { db.exec('ALTER TABLE paketleme_alimlar ADD COLUMN belge_no TEXT DEFAULT \'
 // toplam_tutar KDV hariçtir; kdv ayrı tutulur (eski kayıtlarda 0 kalır)
 try { db.exec('ALTER TABLE paketleme_alimlar ADD COLUMN kdv REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE gerceklesen ADD COLUMN paketleme_malzeme_detay TEXT DEFAULT \'[]\''); } catch (e) { /* zaten var */ }
+// bir koliye giren lot poşeti sayısı (model bazında elle girilir)
+try { db.exec('ALTER TABLE gerceklesen ADD COLUMN lot_adedi INTEGER DEFAULT 0'); } catch (e) { /* zaten var */ }
+// paketleme malzemeleri kesim adedinden otomatik hesaplansın mı (1/0)
+// Kolon ilk eklendiğinde kesimi/yüklemesi girilmiş eski modeller kapalı başlar: stokları geriye dönük düşülmez.
+try {
+  db.transaction(() => {
+    db.exec('ALTER TABLE gerceklesen ADD COLUMN paketleme_oto INTEGER DEFAULT 1');
+    db.exec('UPDATE gerceklesen SET paketleme_oto = 0 WHERE COALESCE(kesim_adedi,0) > 0 OR COALESCE(yuklenen_adet,0) > 0 OR COALESCE(paketleme_bedeli,0) > 0');
+  })();
+} catch (e) { /* zaten var */ }
 
 // kullanıcılar tablosu
 db.exec(`
@@ -2080,8 +2090,12 @@ app.put('/api/kumas/:id', (req, res) => {
   const siparisId = eski.siparis_id;
   const gerceklesen = db.prepare('SELECT id FROM gerceklesen WHERE siparis_id = ?').get(siparisId);
   if (gerceklesen) {
-    const toplamKesim = db.prepare('SELECT COALESCE(SUM(kesim_adedi), 0) as toplam FROM kumas_takip WHERE siparis_id = ?').get(siparisId);
-    db.prepare('UPDATE gerceklesen SET kesim_adedi = ? WHERE id = ?').run(toplamKesim.toplam, gerceklesen.id);
+    const toplamKesim = kumasToplamKesim(siparisId);
+    // kumaş takipte kesim hiç girilmemişse gerçekleşene elle yazılan kesimi sıfırlama
+    if (toplamKesim > 0 || ka !== (parseInt(eski.kesim_adedi) || 0)) {
+      db.prepare('UPDATE gerceklesen SET kesim_adedi = ? WHERE id = ?').run(toplamKesim, gerceklesen.id);
+    }
+    paketlemeOtoSenkron(siparisId);
   }
 
   // cari senkron: kumaş sevkiyat faturaları → borç
@@ -2130,6 +2144,7 @@ app.delete('/api/kumas/:id', (req, res) => {
   db.prepare('DELETE FROM kumas_takip WHERE id = ?').run(req.params.id);
   cariSenkron('kumas:' + req.params.id + ':', []);
   gerceklesenKumasSenkron(eski.siparis_id);
+  paketlemeOtoSenkron(eski.siparis_id);
   res.json({ mesaj: t(getLang(req), 'kumasDeleted') });
 });
 
@@ -2430,6 +2445,11 @@ app.post('/api/gerceklesen', (req, res) => {
   gerceklesenKumasSenkron(siparis_id);
   gerceklesenAksesuarSenkron(siparis_id);
 
+  // kumaş takipte girilmiş kesim adedini al, paketleme malzemelerini hesapla
+  const kumasKesim = kumasToplamKesim(siparis_id);
+  if (kumasKesim > 0) db.prepare('UPDATE gerceklesen SET kesim_adedi = ? WHERE id = ?').run(kumasKesim, info.lastInsertRowid);
+  paketlemeOtoSenkron(siparis_id);
+
   res.status(201).json({ id: info.lastInsertRowid, mesaj: t(getLang(req), 'gerceklesenCreated') });
 });
 
@@ -2437,7 +2457,7 @@ app.post('/api/gerceklesen', (req, res) => {
 app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) => {
   const { musteri_adi, firma_adi, urun_aciklamasi, fiyat, para_birimi, miktar,
           kesim_adedi, yuklenen_adet, ikinci_kalite, kumas_bedeli, aksesuar_bedeli, iscilik_bedeli, satis_toplam, termin,
-          yuklenen_adet_detay, satis_toplam_detay, kumas_bedeli_detay, aksesuar_bedeli_detay, iscilik_bedeli_detay, baski_nakis_yikama, baski_nakis_yikama_detay, paketleme_malzeme_detay, paketleme_bedeli, hammaliye_bedeli, hammaliye_detay, nakliye_bedeli, nakliye_detay } = req.body;
+          yuklenen_adet_detay, satis_toplam_detay, kumas_bedeli_detay, aksesuar_bedeli_detay, iscilik_bedeli_detay, baski_nakis_yikama, baski_nakis_yikama_detay, paketleme_malzeme_detay, paketleme_bedeli, lot_adedi, paketleme_oto, hammaliye_bedeli, hammaliye_detay, nakliye_bedeli, nakliye_detay } = req.body;
 
   if (!musteri_adi || !urun_aciklamasi || fiyat == null) {
     return res.status(400).json({ hata: t(getLang(req), 'fiyatRequired') });
@@ -2473,6 +2493,13 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
   try { pakDetayArr = typeof paketleme_malzeme_detay === 'string' ? JSON.parse(paketleme_malzeme_detay) : (paketleme_malzeme_detay || []); } catch(e) { pakDetayArr = []; }
   if (!Array.isArray(pakDetayArr)) pakDetayArr = [];
   let paketlemeBedeli = parseFloat(paketleme_bedeli) || 0; // legacy/manual yedek
+  const lotAdedi = lot_adedi === undefined ? (parseInt(eski.lot_adedi) || 0) : Math.max(0, parseInt(lot_adedi) || 0);
+  const pakOto = paketleme_oto === undefined ? (eski.paketleme_oto ? 1 : 0) : (String(paketleme_oto) === '1' ? 1 : 0);
+  if (pakOto) {
+    // otomatik satırlar her kayıtta baştan hesaplanır; diğer malzemeler elle girildiği gibi kalır
+    pakDetayArr = paketlemeOtoBirlestir(paketlemeOtoHesapla(eski.siparis_id, kesim_adedi, lotAdedi).satirlar, pakDetayArr);
+    if (pakDetayArr.length === 0) paketlemeBedeli = 0;
+  }
   if (pakDetayArr.length > 0) {
     let pakToplam = 0;
     pakDetayArr = pakDetayArr.map(d => {
@@ -2483,7 +2510,9 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
       const birim = paketlemeBirimFiyat(mid);
       const tutar = Math.round((birim * adet) * 100) / 100;
       pakToplam += tutar;
-      return { malzeme_id: mid, adi: mat ? mat.adi : '', adet, birim_fiyat: birim, tutar };
+      const satir = { malzeme_id: mid, adi: mat ? mat.adi : '', adet, birim_fiyat: birim, tutar };
+      if (pakOto && d.oto) satir.oto = d.oto;
+      return satir;
     }).filter(Boolean);
     paketlemeBedeli = Math.round(pakToplam * 100) / 100;
   }
@@ -2493,7 +2522,7 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
     UPDATE gerceklesen
     SET musteri_adi=?, firma_adi=?, urun_aciklamasi=?, fiyat=?, para_birimi=?, miktar=?,
         kesim_adedi=?, yuklenen_adet=?, ikinci_kalite=?, kumas_bedeli=?, aksesuar_bedeli=?, iscilik_bedeli=?, satis_toplam=?, termin=?, excel_dosya=?,
-        yuklenen_adet_detay=?, satis_toplam_detay=?, kumas_bedeli_detay=?, aksesuar_bedeli_detay=?, iscilik_bedeli_detay=?, baski_nakis_yikama=?, baski_nakis_yikama_detay=?, paketleme_bedeli=?, paketleme_malzeme_detay=?, hammaliye_bedeli=?, hammaliye_detay=?, nakliye_bedeli=?, nakliye_detay=?
+        yuklenen_adet_detay=?, satis_toplam_detay=?, kumas_bedeli_detay=?, aksesuar_bedeli_detay=?, iscilik_bedeli_detay=?, baski_nakis_yikama=?, baski_nakis_yikama_detay=?, paketleme_bedeli=?, paketleme_malzeme_detay=?, lot_adedi=?, paketleme_oto=?, hammaliye_bedeli=?, hammaliye_detay=?, nakliye_bedeli=?, nakliye_detay=?
     WHERE id=?
   `).run(
     musteri_adi,
@@ -2520,6 +2549,8 @@ app.put('/api/gerceklesen/:id', excelUpload.single('excel_dosya'), (req, res) =>
     baski_nakis_yikama_detay || '[]',
     paketlemeBedeli,
     pakDetayJson,
+    lotAdedi,
+    pakOto,
     hammaliye_bedeli || 0,
     hamDetayJson,
     nakliye_bedeli || 0,
@@ -4272,6 +4303,125 @@ function paketlemeBirimFiyat(malzemeId) {
   const row = db.prepare('SELECT birim_fiyat FROM paketleme_alimlar WHERE malzeme_id = ? AND adet > 0 ORDER BY tarih DESC, id DESC LIMIT 1').get(malzemeId);
   return row ? (parseFloat(row.birim_fiyat) || 0) : 0;
 }
+
+// --- kesim adedinden otomatik paketleme malzemesi ---
+// jelatin = kesim adedi, lot poşeti = kesim adedi / asorti, koli = lot poşeti / lot adedi (yukarı yuvarlanır)
+
+function paketlemeSadeAd(s) {
+  return String(s || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr')
+    .replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ç/g, 'c').replace(/ğ/g, 'g');
+}
+
+// jelatin / poşet / koli rollerine karşılık gelen stok malzemeleri (ada göre, ilk eklenen)
+function paketlemeRolMalzemeleri() {
+  const hepsi = db.prepare('SELECT id, adi FROM paketleme_malzemeleri ORDER BY id ASC').all().map(m => ({ id: m.id, adi: m.adi, sade: paketlemeSadeAd(m.adi) }));
+  const bul = (tam, parca) => hepsi.find(m => m.sade === tam) || hepsi.find(m => m.sade.includes(parca)) || null;
+  return { jelatin: bul('jelatin', 'jelatin'), poset: bul('lot poseti', 'poset'), koli: bul('koli', 'koli') };
+}
+
+// Kumaş takibi renk → kumaş olarak grupla. Aynı rengin farklı kumaşları (ana beden, kaşkorse...) aynı
+// parçalar olduğundan toplanmaz, kesimi girilmiş kumaşların en küçüğü alınır; aynı kumaşın birden çok satırı ayrı kesimdir, toplanır.
+function kumasRenkGruplari(siparisId, agirlik) {
+  const renkler = new Map();
+  db.prepare('SELECT * FROM kumas_takip WHERE siparis_id = ? ORDER BY id ASC').all(siparisId).forEach(k => {
+    const w = agirlik(k);
+    if (!(w > 0)) return;
+    const rk = paketlemeSadeAd(k.renk), kk = paketlemeSadeAd(k.kumas_adi);
+    if (!renkler.has(rk)) renkler.set(rk, { renk: String(k.renk || '').trim(), kumaslar: new Map() });
+    const kumaslar = renkler.get(rk).kumaslar;
+    if (!kumaslar.has(kk)) kumaslar.set(kk, { toplam: 0, satirlar: [] });
+    const g = kumaslar.get(kk);
+    g.toplam += w;
+    g.satirlar.push({ w, asorti: parseFloat(k.asorti) || 0 });
+  });
+  return [...renkler.values()].map(r => {
+    const kumaslar = [...r.kumaslar.values()];
+    return { renk: r.renk, kumaslar, toplam: Math.min(...kumaslar.map(g => g.toplam)) };
+  });
+}
+
+function kumasToplamKesim(siparisId) {
+  return kumasRenkGruplari(siparisId, k => parseInt(k.kesim_adedi) || 0).reduce((s, r) => s + r.toplam, 0);
+}
+
+function paketlemeOtoHesapla(siparisId, kesimAdedi, lotAdedi) {
+  const kesim = Math.max(0, parseInt(kesimAdedi) || 0);
+  const lot = Math.max(0, parseInt(lotAdedi) || 0);
+  const sonuc = { satirlar: [], uyarilar: [] };
+  if (kesim <= 0) return sonuc;
+  const roller = paketlemeRolMalzemeleri();
+  const yukari = x => Math.ceil(x - 1e-6);
+  const ekle = (rol, adet) => {
+    if (!roller[rol]) { sonuc.uyarilar.push({ kod: 'malzeme', rol }); return; }
+    sonuc.satirlar.push({ malzeme_id: roller[rol].id, adet, oto: rol });
+  };
+
+  ekle('jelatin', kesim);
+
+  // kesim renklere kumaş takipteki kesim oranında dağıtılır; kesim orada yoksa sipariş adedi oranında
+  let gruplar = kumasRenkGruplari(siparisId, k => parseInt(k.kesim_adedi) || 0);
+  if (gruplar.length === 0) gruplar = kumasRenkGruplari(siparisId, k => parseInt(k.adet) || 0);
+  if (gruplar.length === 0) gruplar = kumasRenkGruplari(siparisId, () => 1);
+  const toplam = gruplar.reduce((s, r) => s + r.toplam, 0);
+  let poset = 0;
+  const asortisiz = [];
+  gruplar.forEach(r => {
+    // asorti 1 kumaş takipte "girilmemiş" varsayılanıdır. Birden çok kumaşta en küçük asorti ana bedenindir.
+    const uygun = r.kumaslar.filter(g => g.satirlar.every(s => s.asorti > 1));
+    if (uygun.length === 0) { asortisiz.push(r.renk); return; }
+    const enKucuk = g => Math.min(...g.satirlar.map(s => s.asorti));
+    const ana = uygun.reduce((a, b) => (enKucuk(b) < enKucuk(a) ? b : a));
+    ana.satirlar.forEach(s => { poset += s.w / ana.toplam * r.toplam * kesim / toplam / s.asorti; });
+  });
+  if (gruplar.length === 0 || asortisiz.length > 0) {
+    sonuc.uyarilar.push({ kod: 'asorti', renkler: asortisiz.filter(Boolean) });
+    return sonuc;
+  }
+  // renk renk değil, modelin toplamı üzerinden bir kez yuvarlanır
+  poset = yukari(poset);
+  ekle('poset', poset);
+  if (lot > 0) ekle('koli', yukari(poset / lot));
+  else sonuc.uyarilar.push({ kod: 'lot' });
+  return sonuc;
+}
+
+// otomatik satırlar + elle eklenen diğer malzemeler (jelatin/poşet/koli iki kez sayılmasın)
+function paketlemeOtoBirlestir(otoSatirlar, mevcut) {
+  const rolIds = Object.values(paketlemeRolMalzemeleri()).filter(Boolean).map(m => m.id);
+  const elle = (Array.isArray(mevcut) ? mevcut : []).filter(d => d && !d.oto && !rolIds.includes(parseInt(d.malzeme_id)));
+  return [...otoSatirlar, ...elle];
+}
+
+// Kesim/asorti kumaş takipten değiştiğinde gerçekleşendeki otomatik satırları yeniler.
+// Tüketim bu satırlardan toplandığı için stok iki kez düşmez. Adetler aynıysa kayıt (ve fiyatı) değişmez.
+function paketlemeOtoSenkron(siparisId) {
+  const g = db.prepare('SELECT id, siparis_id, kesim_adedi, lot_adedi, paketleme_oto, paketleme_malzeme_detay FROM gerceklesen WHERE siparis_id = ?').get(siparisId);
+  if (!g || !g.paketleme_oto) return;
+  let eski = [];
+  try { eski = JSON.parse(g.paketleme_malzeme_detay || '[]'); } catch (e) { eski = []; }
+  if (!Array.isArray(eski)) eski = [];
+  const yeni = paketlemeOtoBirlestir(paketlemeOtoHesapla(siparisId, g.kesim_adedi, g.lot_adedi).satirlar, eski);
+  const imza = arr => JSON.stringify(arr.map(d => [parseInt(d.malzeme_id), parseFloat(d.adet) || 0]));
+  if (imza(yeni) === imza(eski)) return;
+  const adlar = new Map(db.prepare('SELECT id, adi FROM paketleme_malzemeleri').all().map(m => [m.id, m.adi]));
+  let toplam = 0;
+  const detay = yeni.map(d => {
+    const birim = paketlemeBirimFiyat(d.malzeme_id);
+    const tutar = Math.round(birim * d.adet * 100) / 100;
+    toplam += tutar;
+    return { ...d, adi: adlar.get(d.malzeme_id) || d.adi || '', birim_fiyat: birim, tutar };
+  });
+  db.prepare('UPDATE gerceklesen SET paketleme_malzeme_detay = ?, paketleme_bedeli = ? WHERE id = ?').run(JSON.stringify(detay), Math.round(toplam * 100) / 100, g.id);
+}
+
+// form önizlemesi: kaydetmeden hesapla
+app.get('/api/paketleme/hesapla/:gerceklesenId', (req, res) => {
+  const g = db.prepare('SELECT siparis_id FROM gerceklesen WHERE id = ?').get(req.params.gerceklesenId);
+  if (!g) return res.status(404).json({ hata: t(getLang(req), 'fiyatNotFound') });
+  const sonuc = paketlemeOtoHesapla(g.siparis_id, req.query.kesim, req.query.lot);
+  sonuc.rol_malzemeleri = Object.values(paketlemeRolMalzemeleri()).filter(Boolean).map(m => m.id);
+  res.json(sonuc);
+});
 
 // tüm gerçekleşen kayıtlarındaki paketleme tüketimini topla (malzeme_id → adet)
 function paketlemeTuketimMap() {

@@ -1457,7 +1457,11 @@
           </div>
           <div>
             <label>✂️ Kesim Adedi</label>
-            <input type="number" name="gerceklesenEditKesimAdedi" value="0" min="0">
+            <input type="number" name="gerceklesenEditKesimAdedi" value="0" min="0" oninput="paketlemeOtoGecikmeli()">
+          </div>
+          <div>
+            <label>📦 Lot Adedi (koli içi poşet)</label>
+            <input type="number" name="gerceklesenEditLotAdedi" value="" min="0" step="1" oninput="paketlemeOtoGecikmeli()">
           </div>
           <div class="full" style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
             <label>📦 Yüklenen Adet</label>
@@ -1515,6 +1519,12 @@
             <label>📦 Paketleme Malzemeleri</label>
             <input type="hidden" name="gerceklesenEditPaketlemeBedeli" value="0">
             <div style="font-weight:700;font-size:16px;color:#059669;margin-bottom:6px;" id="paketlemeMalzemeToplam">₺ 0,00</div>
+            <!-- kutu etiketin dışında: translateDOM etiket içeriğini yeniden yazıyor -->
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              <input type="checkbox" id="paketlemeOto" style="width:auto;" onchange="paketlemeOtoDegisti()">
+              <label for="paketlemeOto" style="margin:0;font-weight:500;cursor:pointer;">Kesim adedinden otomatik hesapla</label>
+            </div>
+            <div id="paketlemeOtoUyari" style="display:none;margin-bottom:6px;padding:6px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:12px;color:#92400e;"></div>
             <div id="paketlemeMalzemeList" style="display:flex;flex-direction:column;gap:4px;"></div>
             <button type="button" class="btn-outline btn-sm" onclick="paketlemeMalzemeEkle()" style="margin-top:6px;">+ Malzeme Ekle</button>
           </div>
@@ -2815,6 +2825,7 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'Fatura/belge numarası': 'paketleme.belgePlaceholder',
       'Koli, Jelatin, Lot Poşeti...': 'paketleme.malzemePlaceholder',
       'Toplu Alım': 'paketleme.btnTopluAlim',
+      'Lot Adedi (koli içi poşet)': 'paketleme.fieldLotAdedi', 'Kesim adedinden otomatik hesapla': 'paketleme.otoHesapla',
       // --- Cari (ekstre + kart + hareket) ---
       'Hesap Türü': 'cari.fieldHesapTuru',
       'Tedarikçi': 'cari.hesapTuruTedarikci', 'Üretici': 'cari.hesapTuruUretici', 'Müşteri': 'cari.hesapTuruMusteri', 'Diğer': 'cari.hesapTuruDiger',
@@ -6012,9 +6023,13 @@ async function gerceklesenDuzenle(id, source) {
     gerceklesenPaketMalzemeler = [];
     try {
       var pakDetay = typeof row.paketleme_malzeme_detay === 'string' ? JSON.parse(row.paketleme_malzeme_detay) : (row.paketleme_malzeme_detay || []);
-      if (Array.isArray(pakDetay)) pakDetay.forEach(function(d) { gerceklesenPaketMalzemeler.push({ malzeme_id: d.malzeme_id || '', adet: d.adet || 0 }); });
+      if (Array.isArray(pakDetay)) pakDetay.forEach(function(d) { gerceklesenPaketMalzemeler.push({ malzeme_id: d.malzeme_id || '', adet: d.adet || 0, oto: d.oto || '' }); });
     } catch(e) { gerceklesenPaketMalzemeler = []; }
-    paketlemeMalzemeRender();
+    paketlemeKayitliTuketim = {};
+    gerceklesenPaketMalzemeler.forEach(function(r) { paketlemeKayitliTuketim[r.malzeme_id] = (paketlemeKayitliTuketim[r.malzeme_id] || 0) + (parseFloat(r.adet) || 0); });
+    document.querySelector('[name="gerceklesenEditLotAdedi"]').value = row.lot_adedi || '';
+    document.getElementById('paketlemeOto').checked = !!row.paketleme_oto;
+    await paketlemeOtoYenile();
 
     // Alt kalem detaylarını JSON sütunlarından yükle
     ['yuklenen_adet', 'satis_toplam', 'kumas_bedeli', 'aksesuar_bedeli', 'iscilik_bedeli', 'baski_nakis_yikama', 'hammaliye', 'nakliye'].forEach(function(fieldKey) {
@@ -6155,11 +6170,13 @@ document.getElementById('btnGerceklesenEditSave').addEventListener('click', asyn
   formData.append('iscilik_bedeli_detay', JSON.stringify(gerceklesenDetaylar.iscilik_bedeli));
   formData.append('baski_nakis_yikama', document.querySelector('[name="gerceklesenEditBaskiNakisYikama"]').value);
   formData.append('baski_nakis_yikama_detay', JSON.stringify(gerceklesenDetaylar.baski_nakis_yikama));
+  formData.append('lot_adedi', document.querySelector('[name="gerceklesenEditLotAdedi"]').value || 0);
+  formData.append('paketleme_oto', document.getElementById('paketlemeOto').checked ? '1' : '0');
   paketlemeMalzemeToplamGuncelle(); // paketleme toplamını malzeme listesinden güncelle
   formData.append('paketleme_bedeli', document.querySelector('[name="gerceklesenEditPaketlemeBedeli"]').value);
   formData.append('hammaliye_bedeli', document.querySelector('[name="gerceklesenEditHammaliyeBedeli"]').value);
   formData.append('hammaliye_detay', JSON.stringify(gerceklesenDetaylar.hammaliye));
-  formData.append('paketleme_malzeme_detay', JSON.stringify(gerceklesenPaketMalzemeler.map(function(r) { return { malzeme_id: r.malzeme_id || null, adet: parseFloat(r.adet) || 0 }; })));
+  formData.append('paketleme_malzeme_detay', JSON.stringify(gerceklesenPaketMalzemeler.map(function(r) { return { malzeme_id: r.malzeme_id || null, adet: parseFloat(r.adet) || 0, oto: r.oto || '' }; })));
   formData.append('nakliye_bedeli', document.querySelector('[name="gerceklesenEditNakliyeBedeli"]').value);
   formData.append('nakliye_detay', JSON.stringify(gerceklesenDetaylar.nakliye));
 
@@ -8775,9 +8792,10 @@ async function cariHareketSil(id) {
 let paketlemeMalzemeler = [];
 let paketlemeAlimlar = [];
 
-function paketMalzemeOptionsHTML(selectedId) {
+function paketMalzemeOptionsHTML(selectedId, haricIds) {
   let html = '<option value="">— Malzeme seç —</option>';
   (paketlemeMalzemeler || []).forEach(function(m) {
+    if (haricIds && haricIds.includes(m.id)) return;
     const sel = String(m.id) === String(selectedId) ? ' selected' : '';
     html += '<option value="' + m.id + '"' + sel + '>' + escAttr(m.adi) + '</option>';
   });
@@ -8786,6 +8804,69 @@ function paketMalzemeOptionsHTML(selectedId) {
 
 // Gerçekleşen sayfasındaki paketleme malzeme tüketim listesi
 let gerceklesenPaketMalzemeler = [];
+let paketlemeKayitliTuketim = {}; // bu modelin kayıtlı tüketimi (stok yeterlilik kontrolünde geri eklenir)
+let paketlemeOtoUyarilar = [];
+let paketlemeRolIds = [];
+let _paketlemeOtoTimer = null, _paketlemeOtoSira = 0;
+
+function paketlemeOtoGecikmeli() {
+  clearTimeout(_paketlemeOtoTimer);
+  _paketlemeOtoTimer = setTimeout(paketlemeOtoYenile, 300);
+}
+
+function paketlemeOtoDegisti() {
+  // kapatılınca hesaplanan satırlar elle düzenlenebilir olarak kalır
+  if (!document.getElementById('paketlemeOto').checked) gerceklesenPaketMalzemeler.forEach(function(r) { r.oto = ''; });
+  paketlemeOtoYenile();
+}
+
+// Kesim adedi / lot adedine göre jelatin, lot poşeti ve koli satırlarını sunucudan hesaplat
+async function paketlemeOtoYenile() {
+  const sira = ++_paketlemeOtoSira;
+  paketlemeOtoUyarilar = [];
+  if (document.getElementById('paketlemeOto').checked) {
+    const id = document.querySelector('[name="gerceklesenEditId"]').value;
+    const kesim = document.querySelector('[name="gerceklesenEditKesimAdedi"]').value || 0;
+    const lot = document.querySelector('[name="gerceklesenEditLotAdedi"]').value || 0;
+    try {
+      const res = await apiFetch('/api/paketleme/hesapla/' + id + '?kesim=' + encodeURIComponent(kesim) + '&lot=' + encodeURIComponent(lot));
+      if (!res.ok) throw new Error('hesapla');
+      const data = await res.json();
+      if (sira !== _paketlemeOtoSira) return; // daha yeni bir hesaplama başladı
+      paketlemeRolIds = data.rol_malzemeleri || [];
+      gerceklesenPaketMalzemeler = (data.satirlar || []).concat(gerceklesenPaketMalzemeler.filter(function(r) {
+        return !r.oto && !paketlemeRolIds.includes(parseInt(r.malzeme_id));
+      }));
+      paketlemeOtoUyarilar = data.uyarilar || [];
+    } catch (e) {
+      if (sira !== _paketlemeOtoSira) return;
+      paketlemeOtoUyarilar = [{ kod: 'hata' }];
+    }
+  }
+  paketlemeMalzemeRender();
+}
+
+function paketlemeUyariRender() {
+  const el = document.getElementById('paketlemeOtoUyari');
+  if (!el) return;
+  const rolAd = { jelatin: 'Jelatin', poset: 'Lot Poşeti', koli: 'Koli' };
+  const satirlar = paketlemeOtoUyarilar.map(function(u) {
+    if (u.kod === 'asorti') return t('paketleme.uyariAsorti') + (u.renkler && u.renkler.length ? ' (' + u.renkler.join(', ') + ')' : '');
+    if (u.kod === 'lot') return t('paketleme.uyariLot');
+    if (u.kod === 'malzeme') return t('paketleme.uyariMalzeme') + ' ' + (rolAd[u.rol] || u.rol);
+    return t('paketleme.uyariHata');
+  });
+  const ihtiyac = {};
+  gerceklesenPaketMalzemeler.forEach(function(r) { if (r.malzeme_id) ihtiyac[r.malzeme_id] = (ihtiyac[r.malzeme_id] || 0) + (parseFloat(r.adet) || 0); });
+  Object.keys(ihtiyac).forEach(function(mid) {
+    const m = (paketlemeMalzemeler || []).find(x => String(x.id) === mid);
+    if (!m) return;
+    const eksik = ihtiyac[mid] - (m.kalan + (paketlemeKayitliTuketim[mid] || 0));
+    if (eksik > 0) satirlar.push(t('paketleme.uyariStok') + ' ' + m.adi + ' (' + formatKumas(eksik) + ')');
+  });
+  el.innerHTML = satirlar.map(function(s) { return '⚠️ ' + esc(s); }).join('<br>');
+  el.style.display = satirlar.length ? 'block' : 'none';
+}
 
 function paketlemeMalzemeBirim(malzeme_id) {
   const m = (paketlemeMalzemeler || []).find(x => String(x.id) === String(malzeme_id));
@@ -8808,13 +8889,23 @@ function paketlemeMalzemeRender() {
   container.innerHTML = gerceklesenPaketMalzemeler.map(function(r, i) {
     const birim = paketlemeMalzemeBirim(r.malzeme_id);
     const tutar = birim * (parseFloat(r.adet) || 0);
+    if (r.oto) {
+      const m = (paketlemeMalzemeler || []).find(x => String(x.id) === String(r.malzeme_id));
+      return '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;background:#f8fafc;border-radius:6px;">' +
+        '<span style="flex:1;font-weight:600;">' + esc(m ? m.adi : '') + '</span>' +
+        '<span style="font-size:12px;color:#64748b;">' + formatKumas(r.adet) + ' × ₺ ' + formatPara(birim) + '</span>' +
+        '<span style="white-space:nowrap;font-weight:600;min-width:90px;text-align:right;">₺ ' + formatPara(tutar) + '</span>' +
+        '</div>';
+    }
+    const haric = document.getElementById('paketlemeOto').checked ? paketlemeRolIds : null;
     return '<div style="display:flex;gap:6px;align-items:center;">' +
-      '<select onchange="gerceklesenPaketMalzemeler[' + i + '].malzeme_id = this.value; paketlemeMalzemeRender()" style="flex:1;">' + paketMalzemeOptionsHTML(r.malzeme_id) + '</select>' +
+      '<select onchange="gerceklesenPaketMalzemeler[' + i + '].malzeme_id = this.value; paketlemeMalzemeRender()" style="flex:1;">' + paketMalzemeOptionsHTML(r.malzeme_id, haric) + '</select>' +
       '<input type="number" value="' + (r.adet || '') + '" step="0.01" min="0" placeholder="Adet" onchange="gerceklesenPaketMalzemeler[' + i + '].adet = parseFloat(this.value)||0; paketlemeMalzemeRender()" style="width:100px;text-align:right;">' +
       '<span style="white-space:nowrap;font-size:12px;color:#64748b;min-width:70px;text-align:right;">₺ ' + formatPara(tutar) + '</span>' +
       '<button type="button" class="btn-danger btn-sm" onclick="paketlemeMalzemeSil(' + i + ')">✕</button>' +
       '</div>';
   }).join('');
+  paketlemeUyariRender();
   paketlemeMalzemeToplamGuncelle();
 }
 

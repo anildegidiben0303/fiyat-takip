@@ -407,7 +407,10 @@ const TRANSLATIONS = {
       fieldBelgeNo: 'Belge No / Fatura No', fieldNotlar: 'Notlar',
       belgePlaceholder: 'Fatura/belge numarası',
       malzemePlaceholder: 'Koli, Jelatin, Lot Poşeti...',
-      btnTopluAlim: 'Toplu Alım'
+      btnTopluAlim: 'Toplu Alım',
+      fieldLotAdedi: 'Lot Adedi (koli içi poşet)', otoHesapla: 'Kesim adedinden otomatik hesapla',
+      uyariAsorti: 'Lot poşeti ve koli hesaplanamadı: kumaş takipte asorti girilmemiş', uyariLot: 'Koli için lot adedini girin',
+      uyariMalzeme: 'Paketleme malzemelerinde bulunamadı:', uyariStok: 'Stok yetersiz, eksik miktar:', uyariHata: 'Otomatik hesaplama yapılamadı'
     },
 
     // --- Aylar ---
@@ -819,7 +822,10 @@ const TRANSLATIONS = {
       fieldBelgeNo: 'Doc / Invoice No', fieldNotlar: 'Notes',
       belgePlaceholder: 'Invoice/doc number',
       malzemePlaceholder: 'Box, Gelatin, Lot Bag...',
-      btnTopluAlim: 'Bulk Purchase'
+      btnTopluAlim: 'Bulk Purchase',
+      fieldLotAdedi: 'Lot Qty (bags per box)', otoHesapla: 'Calculate automatically from cut quantity',
+      uyariAsorti: 'Lot bags and boxes not calculated: no assortment entered in fabric tracking', uyariLot: 'Enter the lot quantity to calculate boxes',
+      uyariMalzeme: 'Not found in packaging materials:', uyariStok: 'Not enough stock, short by:', uyariHata: 'Automatic calculation failed'
     },
 
     months: ['January','February','March','April','May','June',
