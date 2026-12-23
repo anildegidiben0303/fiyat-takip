@@ -1648,6 +1648,34 @@
   </div>
 </div>
 
+<!-- genel gider yüzdesini oluşturan kayıtlar -->
+<div class="modal-overlay" id="genelGiderModal">
+  <div class="modal" style="max-width:960px;">
+    <div class="modal-header">
+      <h3 id="genelGiderModalTitle">Genel Gider</h3>
+      <button class="close-modal" onclick="closeGenelGiderModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="genelGiderOzet" style="margin-bottom:14px;"></div>
+      <div style="overflow-x:auto;">
+        <table id="genelGiderTable">
+          <thead>
+            <tr>
+              <th>Vade</th>
+              <th>Tür</th>
+              <th>Firma / Cari</th>
+              <th>Açıklama</th>
+              <th>Durum</th>
+              <th>Tutar</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MT (takım eden) kişiler yönetim modalı -->
 <div class="modal-overlay" id="mtKisilerModal">
   <div class="modal">
@@ -2172,6 +2200,9 @@
             </label>
             <label style="display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer;background:#fff;padding:4px 10px;border-radius:6px;border:1px solid #e2e8f0;">
               <input type="checkbox" value="kullanicilar" onchange="yetkiDegisti()"> ⚙️ Kullanıcılar
+            </label>
+            <label title="Gerçekleşen sayfasındaki genel gider yüzdesine tıklayıp kayıtları görebilir. Ödemeler yetkisi de gerekir." style="display:flex;align-items:center;gap:4px;font-weight:400;cursor:pointer;background:#fff;padding:4px 10px;border-radius:6px;border:1px solid #e2e8f0;">
+              <input type="checkbox" value="genel_gider_detay" onchange="yetkiDegisti()"> 🔎 Genel Gider Detayı (Ödemeler yetkisiyle birlikte)
             </label>
           </div>
         </div>
@@ -3304,6 +3335,57 @@ async function mtKisiSil(id) {
     if (siparisEditModal.classList.contains('show')) renderMtCheckboxes(seciliMtListesi());
   } catch(e) { alert('Silinemedi: ' + e.message); }
 }
+
+// --- genel gider detayı (yıllık rapordaki yüzdeye tıklanınca) ---
+let genelGiderDetayYetkisi = false; // sunucudan gelir (genel_gider_detay yetkisi)
+function genelGiderHucre(yuzde, genelGider) {
+  if (!genelGiderDetayYetkisi || !(genelGider > 0)) return yuzde;
+  return `<button type="button" class="genel-gider-ac" title="Kayıtları göster" style="background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">${yuzde}</button>`;
+}
+function genelGiderBagla(tr, baslik, yillar, satis) {
+  const btn = tr.querySelector('.genel-gider-ac');
+  if (btn) btn.addEventListener('click', () => openGenelGiderModal(baslik, yillar, satis));
+}
+let genelGiderIstekNo = 0;
+async function openGenelGiderModal(baslik, yillar, satis) {
+  const istekNo = ++genelGiderIstekNo;
+  const ozet = document.getElementById('genelGiderOzet');
+  const tbody = document.querySelector('#genelGiderTable tbody');
+  document.getElementById('genelGiderModalTitle').textContent = 'Genel Gider: ' + baslik;
+  ozet.textContent = 'Yükleniyor...';
+  tbody.innerHTML = '';
+  document.getElementById('genelGiderModal').classList.add('show');
+  try {
+    const res = await apiFetch('/api/odemeler/genel-gider-detay?yillar=' + encodeURIComponent(yillar.join(',')));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    if (istekNo !== genelGiderIstekNo) return; // bu arada başka yıl açıldı
+    const toplam = rows.reduce((s, r) => s + r.tutar, 0);
+    const turler = {};
+    rows.forEach(r => { turler[r.odeme_turu] = (turler[r.odeme_turu] || 0) + r.tutar; });
+    const yuzde = satis > 0 ? ' = <strong style="color:#7c3aed;">' + ((toplam / satis) * 100).toFixed(1) + '%</strong>' : '';
+    ozet.innerHTML = `
+      <div>Genel gider <strong>₺ ${formatPara(toplam)}</strong> / Satış <strong>₺ ${formatPara(satis)}</strong>${yuzde}</div>
+      <div style="margin-top:6px;font-size:13px;color:var(--text-muted);">${rows.length} kayıt · ${Object.keys(turler).map(k => esc(k) + ': ₺ ' + formatPara(turler[k])).join(' · ')}</div>`;
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td style="white-space:nowrap;">${formatTarih(r.vade_tarihi)}</td>
+        <td>${esc(r.odeme_turu)}</td>
+        <td>${esc(r.firma_adi) || '-'}</td>
+        <td>${esc(r.aciklama) || '-'}</td>
+        <td>${esc(r.durum)}</td>
+        <td class="price" style="white-space:nowrap;">${!r.para_birimi || r.para_birimi === 'TL' ? '₺' : esc(r.para_birimi)} ${formatPara(r.tutar)}</td>
+      </tr>`).join('');
+  } catch (e) {
+    if (istekNo === genelGiderIstekNo) ozet.textContent = 'Kayıtlar yüklenemedi: ' + e.message;
+  }
+}
+function closeGenelGiderModal() {
+  document.getElementById('genelGiderModal').classList.remove('show');
+}
+document.getElementById('genelGiderModal').addEventListener('click', function(e) {
+  if (e.target === this) closeGenelGiderModal();
+});
 
 document.getElementById('mtKisilerModal').addEventListener('click', function(e) {
   if (e.target === this) closeMtKisilerModal();
@@ -5663,9 +5745,13 @@ async function loadGerceklesenList(search = '') {
 
     // genel gider yıllık verisini çek
     let genelGiderYillik = {};
+    genelGiderDetayYetkisi = false;
     try {
       const ggRes = await apiFetch('/api/odemeler/genel-gider-yillik');
-      if (ggRes.ok) genelGiderYillik = await ggRes.json();
+      if (ggRes.ok) {
+        genelGiderYillik = await ggRes.json();
+        genelGiderDetayYetkisi = ggRes.headers.get('X-Genel-Gider-Detay') === '1';
+      }
     } catch(e) {}
 
     const yillikTbody = document.querySelector('#yillikRaporTable tbody');
@@ -5694,10 +5780,11 @@ async function loadGerceklesenList(search = '') {
         <td class="price" style="color:#f59e0b;">₺ ${formatPara(y.maliyet)}</td>
         <td class="price" style="${karRenk}">${kar >= 0 ? '✅' : '❌'} ₺ ${formatPara(kar)}</td>
         <td class="price" style="${karRenk}">${yuzde}</td>
-        <td class="price" style="color:#7c3aed;">${genelGiderYuzde}</td>
+        <td class="price" style="color:#7c3aed;">${genelGiderHucre(genelGiderYuzde, genelGider)}</td>
         <td>${y.adet}</td>
         <td>${y.yuklenen}</td>
       `;
+      genelGiderBagla(tr, yil, [yil], y.satis);
       yillikTbody.appendChild(tr);
     });
 
@@ -5715,10 +5802,11 @@ async function loadGerceklesenList(search = '') {
         <td class="price" style="color:#f59e0b;">₺ ${formatPara(yTopMaliyet)}</td>
         <td class="price" style="${genelRenk}">₺ ${formatPara(yTopKar)}</td>
         <td class="price" style="${genelRenk}">${genelYuzde}</td>
-        <td class="price" style="color:#7c3aed;">${genelGiderTopYuzde}</td>
+        <td class="price" style="color:#7c3aed;">${genelGiderHucre(genelGiderTopYuzde, yTopGenelGider)}</td>
         <td>${yTopAdet}</td>
         <td>${yTopYuklenen}</td>
       `;
+      genelGiderBagla(tr, 'Genel Toplam (' + yilSirali.join(', ') + ')', yilSirali, yTopSatis);
       yillikTbody.appendChild(tr);
     }
 
@@ -9069,7 +9157,7 @@ document.getElementById('kullaniciModal').addEventListener('click', function(e) 
 
 // rol şablonları (frontend)
 const ROL_SABLONLARI = {
-  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari'],
+  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari','genel_gider_detay'],
   muhasebe: ['fiyatlar','gerceklesen','odemeler','gelir_takip','cari'],
   operasyon: ['siparisler','gerceklesen','bant'],
   satis: ['fiyatlar','siparisler']

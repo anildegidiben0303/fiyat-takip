@@ -26,7 +26,7 @@ function getLang(req) {
 // --- çok kullanıcılı auth sistemi ---
 
 const ROLE_PERMISSIONS = {
-  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari'],
+  admin: ['fiyatlar','siparisler','gerceklesen','odemeler','bant','kullanicilar','gelir_takip','cari','genel_gider_detay'],
   muhasebe: ['fiyatlar','gerceklesen','odemeler','gelir_takip','cari'],
   operasyon: ['siparisler','gerceklesen','bant'],
   satis: ['fiyatlar','siparisler']
@@ -3225,6 +3225,17 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
   });
 });
 
+// genel gider detay yetkisi: oturumdaki kopyadan değil kullanıcı kaydından okunur,
+// böylece verilen/alınan yetki yeniden giriş yapmadan geçerli olur
+function genelGiderDetayYetkisi(req) {
+  const u = db.prepare('SELECT rol, permissions FROM kullanicilar WHERE id = ?').get(req.user.userId);
+  if (!u) return false;
+  let perms = null;
+  try { perms = JSON.parse(u.permissions || 'null'); } catch (e) { perms = null; }
+  if (!Array.isArray(perms)) perms = ROLE_PERMISSIONS[u.rol] || [];
+  return perms.includes('genel_gider_detay');
+}
+
 // genel gider yıllık toplamları (Kredi Kartı, Kira, Maaş, Vergi)
 app.get('/api/odemeler/genel-gider-yillik', (req, res) => {
   const rows = db.prepare(`
@@ -3238,7 +3249,22 @@ app.get('/api/odemeler/genel-gider-yillik', (req, res) => {
     if (!yillik[yil]) yillik[yil] = 0;
     yillik[yil] += r.tutar;
   });
+  res.set('X-Genel-Gider-Detay', genelGiderDetayYetkisi(req) ? '1' : '0');
   res.json(yillik);
+});
+
+// genel gider yüzdesini oluşturan kayıtlar (yıllık toplamla aynı filtre), ör: ?yillar=2025,2026
+app.get('/api/odemeler/genel-gider-detay', (req, res) => {
+  if (!genelGiderDetayYetkisi(req)) return res.status(403).json({ hata: t(getLang(req), 'accessDenied') });
+  const yillar = String(req.query.yillar || '').split(',').filter(y => /^\d{4}$/.test(y));
+  if (yillar.length === 0) return res.json([]);
+  const rows = db.prepare(`
+    SELECT id, firma_adi, odeme_turu, tutar, para_birimi, vade_tarihi, aciklama, durum FROM odemeler
+    WHERE odeme_turu IN ('Kredi Kartı', 'Kira', 'Maaş', 'Vergi')
+      AND substr(vade_tarihi, 1, 4) IN (${yillar.map(() => '?').join(',')})
+    ORDER BY vade_tarihi ASC, id ASC
+  `).all(...yillar);
+  res.json(rows);
 });
 
 // aylık kredi raporu (Taksitli Kredi + Rotatif Kredi)
