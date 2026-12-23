@@ -5695,12 +5695,12 @@ async function loadGerceklesenList(search = '') {
       const isCompleted = row.durum === 'Tamamlandı';
 
       const tr = document.createElement('tr');
-      // Modelin tüm satırları "yüklendi" ise satırı kırmızıya boya
+      // Tamamlandı olarak işaretlenen model yeşil; tüm satırları "yüklendi" olup henüz tamamlanmayan kırmızı
       const siparisKaydi = row._source === 'siparis' ? row : (row.siparis_id ? siparisById[row.siparis_id] : null);
-      if (siparisTamYuklendi(siparisKaydi)) {
+      if (isCompleted) {
+        tr.style.background = '#bbf7d0';
+      } else if (siparisTamYuklendi(siparisKaydi)) {
         tr.style.background = '#fecaca';
-      } else if (isCompleted) {
-        tr.style.background = '#e6f7ee';
       }
       tr.innerHTML = `
         <td>${imgCell(row.gorsel)}</td>
