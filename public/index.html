@@ -907,7 +907,7 @@
           <table id="paketAlimTable">
             <thead>
               <tr>
-                <th>Tarih</th><th>Malzeme</th><th>Belge No</th><th>Adet</th><th>Toplam Tutar</th><th>Birim</th><th>Cari</th><th></th>
+                <th>Tarih</th><th>Malzeme</th><th>Belge No</th><th>Adet</th><th>Tutar (KDV Hariç)</th><th>Birim</th><th>KDV</th><th>KDV Dahil</th><th>Cari</th><th></th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -1301,8 +1301,16 @@
           <input type="number" id="paketAlimAdet" step="0.01" min="0">
         </div>
         <div>
-          <label>Toplam Tutar (₺) *</label>
-          <input type="number" id="paketAlimTutar" step="0.01" min="0">
+          <label>Tutar, KDV Hariç (₺) *</label>
+          <input type="number" id="paketAlimTutar" step="0.01" min="0" oninput="paketAlimKdvAuto()">
+        </div>
+        <div>
+          <label>KDV %20 (₺)</label>
+          <input type="number" id="paketAlimKdv" step="0.01" min="0" oninput="paketAlimDahilGuncelle()">
+        </div>
+        <div>
+          <label>KDV Dahil Toplam</label>
+          <div id="paketAlimDahil" style="font-weight:700;font-size:16px;color:#059669;padding:8px 0;">₺ 0,00</div>
         </div>
         <div>
           <label>Cari (Tedarikçi)</label>
@@ -2799,7 +2807,9 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'Yeni Malzeme': 'paketleme.newMalzeme', 'Malzeme Düzenle': 'paketleme.editMalzeme',
       'Yeni Toplu Alım': 'paketleme.newAlim', 'Alım Düzenle': 'paketleme.editAlim',
       'Malzeme Adı *': 'paketleme.fieldMalzemeAdi', 'Malzeme *': 'paketleme.fieldMalzeme',
-      'Adet *': 'common.quantity', 'Toplam Tutar (₺) *': 'paketleme.fieldTutar',
+      'Adet *': 'common.quantity', 'Tutar, KDV Hariç (₺) *': 'paketleme.fieldTutar',
+      'Tutar (KDV Hariç)': 'paketleme.colAlimTutar', 'KDV': 'paketleme.colAlimKdv', 'KDV Dahil': 'paketleme.colAlimDahil',
+      'KDV %20 (₺)': 'paketleme.fieldKdv', 'KDV Dahil Toplam': 'paketleme.fieldDahil',
       'Cari (Tedarikçi)': 'paketleme.fieldCari',
       'Belge No / Fatura No': 'paketleme.fieldBelgeNo',
       'Fatura/belge numarası': 'paketleme.belgePlaceholder',
@@ -8870,6 +8880,8 @@ async function loadPaketlemeAlimlar() {
         '<td>' + formatKumas(a.adet) + '</td>' +
         '<td class="price">₺ ' + formatPara(a.toplam_tutar) + '</td>' +
         '<td class="price">₺ ' + formatPara(a.birim_fiyat) + '</td>' +
+        '<td class="price">' + (a.kdv ? '₺ ' + formatPara(a.kdv) : '—') + '</td>' +
+        '<td class="price">₺ ' + formatPara((a.toplam_tutar || 0) + (a.kdv || 0)) + '</td>' +
         '<td>' + esc(a.cari_adi || '—') + '</td>' +
         '<td style="white-space:nowrap;">' +
           '<button class="btn-outline btn-sm" onclick="openPaketAlimModal(' + a.id + ')">✏️</button> ' +
@@ -8920,6 +8932,21 @@ async function paketMalzemeSil(id, adi) {
 }
 
 // --- Alım modal ---
+const PAKETLEME_KDV_ORAN = 20;
+
+// Tutar (KDV hariç) girilince KDV'yi hesaplayıp kutusuna yazar; kutu elle de değiştirilebilir.
+function paketAlimKdvAuto() {
+  const tutar = parseFloat(document.getElementById('paketAlimTutar').value) || 0;
+  document.getElementById('paketAlimKdv').value = tutar ? Math.round(tutar * PAKETLEME_KDV_ORAN) / 100 : '';
+  paketAlimDahilGuncelle();
+}
+
+function paketAlimDahilGuncelle() {
+  const tutar = parseFloat(document.getElementById('paketAlimTutar').value) || 0;
+  const kdv = parseFloat(document.getElementById('paketAlimKdv').value) || 0;
+  document.getElementById('paketAlimDahil').textContent = '₺ ' + formatPara(tutar + kdv);
+}
+
 function openPaketAlimModal(id) {
   document.getElementById('paketAlimId').value = '';
   document.getElementById('paketAlimMalzeme').innerHTML = paketMalzemeOptionsHTML('');
@@ -8927,6 +8954,7 @@ function openPaketAlimModal(id) {
   document.getElementById('paketAlimTarih').value = new Date().toISOString().split('T')[0];
   document.getElementById('paketAlimAdet').value = '';
   document.getElementById('paketAlimTutar').value = '';
+  document.getElementById('paketAlimKdv').value = '';
   document.getElementById('paketAlimBelgeNo').value = '';
   document.getElementById('paketAlimNotlar').value = '';
   document.getElementById('paketAlimModalTitle').textContent = '📥 Yeni Toplu Alım';
@@ -8939,11 +8967,13 @@ function openPaketAlimModal(id) {
       document.getElementById('paketAlimTarih').value = a.tarih || '';
       document.getElementById('paketAlimAdet').value = a.adet || '';
       document.getElementById('paketAlimTutar').value = a.toplam_tutar || '';
+      document.getElementById('paketAlimKdv').value = a.kdv || '';
       document.getElementById('paketAlimBelgeNo').value = a.belge_no || '';
       document.getElementById('paketAlimNotlar').value = a.notlar || '';
       document.getElementById('paketAlimModalTitle').textContent = '📥 Alım Düzenle';
     }
   }
+  paketAlimDahilGuncelle();
   document.getElementById('paketAlimModal').classList.add('show');
 }
 function closePaketAlimModal() { document.getElementById('paketAlimModal').classList.remove('show'); }
@@ -8953,6 +8983,7 @@ async function paketAlimKaydet() {
   const malzeme_id = document.getElementById('paketAlimMalzeme').value;
   const adet = parseFloat(document.getElementById('paketAlimAdet').value) || 0;
   const toplam_tutar = parseFloat(document.getElementById('paketAlimTutar').value) || 0;
+  const kdv = parseFloat(document.getElementById('paketAlimKdv').value) || 0;
   const cari_id = document.getElementById('paketAlimCari').value;
   const tarih = document.getElementById('paketAlimTarih').value;
   const belge_no = document.getElementById('paketAlimBelgeNo').value.trim();
@@ -8963,7 +8994,7 @@ async function paketAlimKaydet() {
   const res = await apiFetch(url, {
     method: id ? 'PUT' : 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ malzeme_id, adet, toplam_tutar, cari_id: cari_id || null, tarih, belge_no, notlar })
+    body: JSON.stringify({ malzeme_id, adet, toplam_tutar, kdv, cari_id: cari_id || null, tarih, belge_no, notlar })
   });
   if (!res.ok) { const err = await res.json().catch(() => ({ hata: 'Hata' })); return alert('Hata: ' + (err.hata || 'Kaydedilemedi')); }
   closePaketAlimModal();

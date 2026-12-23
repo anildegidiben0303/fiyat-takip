@@ -585,6 +585,8 @@ db.exec(`
   )
 `);
 try { db.exec('ALTER TABLE paketleme_alimlar ADD COLUMN belge_no TEXT DEFAULT \'\''); } catch (e) { /* zaten var */ }
+// toplam_tutar KDV hariçtir; kdv ayrı tutulur (eski kayıtlarda 0 kalır)
+try { db.exec('ALTER TABLE paketleme_alimlar ADD COLUMN kdv REAL DEFAULT 0'); } catch (e) { /* zaten var */ }
 try { db.exec('ALTER TABLE gerceklesen ADD COLUMN paketleme_malzeme_detay TEXT DEFAULT \'[]\''); } catch (e) { /* zaten var */ }
 
 // kullanıcılar tablosu
@@ -4331,6 +4333,13 @@ app.delete('/api/paketleme/malzemeler/:id', (req, res) => {
   res.json({ mesaj: 'ok' });
 });
 
+// toplu alım KDV'si: istemci gönderdiyse o değer, göndermediyse varsayılan
+const PAKETLEME_KDV_ORAN = 20;
+function paketlemeAlimKdv(kdv, varsayilan) {
+  const v = (kdv === undefined || kdv === null || kdv === '') ? varsayilan : (parseFloat(kdv) || 0);
+  return Math.round(Math.max(0, v) * 100) / 100;
+}
+
 // toplu alımları listele
 app.get('/api/paketleme/alimlar', (req, res) => {
   const rows = db.prepare(`
@@ -4345,21 +4354,24 @@ app.get('/api/paketleme/alimlar', (req, res) => {
 
 // toplu alım ekle (cari seçilirse → borç)
 app.post('/api/paketleme/alimlar', (req, res) => {
-  const { malzeme_id, adet, toplam_tutar, cari_id, tarih, belge_no, notlar } = req.body;
+  const { malzeme_id, adet, toplam_tutar, kdv, cari_id, tarih, belge_no, notlar } = req.body;
   if (!malzeme_id) return res.status(400).json({ hata: t(getLang(req), 'paketlemeMalzemeSeciniz') });
   const ad = parseFloat(adet) || 0;
   const tutar = parseFloat(toplam_tutar) || 0;
   const birim = ad > 0 ? Math.round((tutar / ad) * 10000) / 10000 : 0;
+  const kdvTutar = paketlemeAlimKdv(kdv, tutar * PAKETLEME_KDV_ORAN / 100);
+  const alimTarih = tarih || new Date().toISOString().split('T')[0];
   const info = db.prepare(`
-    INSERT INTO paketleme_alimlar (malzeme_id, adet, toplam_tutar, birim_fiyat, cari_id, tarih, belge_no, notlar)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(malzeme_id, ad, tutar, birim, cari_id ? parseInt(cari_id) : null, tarih || new Date().toISOString().split('T')[0], belge_no || '', notlar || '');
+    INSERT INTO paketleme_alimlar (malzeme_id, adet, toplam_tutar, kdv, birim_fiyat, cari_id, tarih, belge_no, notlar)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(malzeme_id, ad, tutar, kdvTutar, birim, cari_id ? parseInt(cari_id) : null, alimTarih, belge_no || '', notlar || '');
 
   const malzemeAdi = db.prepare('SELECT adi FROM paketleme_malzemeleri WHERE id = ?').get(malzeme_id);
   cariSenkron('paketleme_alim:' + info.lastInsertRowid + ':', [{
     kaynak: 'paketleme_alim:' + info.lastInsertRowid + ':',
     cari_id,
-    tutar,
+    tutar: tutar + kdvTutar, // cariye KDV dahil borç
+    tarih: alimTarih,
     aciklama: 'Paketleme Alımı' + (malzemeAdi ? ' - ' + malzemeAdi.adi : ''),
     belge_no: belge_no || ''
   }]);
@@ -4369,23 +4381,26 @@ app.post('/api/paketleme/alimlar', (req, res) => {
 
 // toplu alım güncelle
 app.put('/api/paketleme/alimlar/:id', (req, res) => {
-  const { malzeme_id, adet, toplam_tutar, cari_id, tarih, belge_no, notlar } = req.body;
+  const { malzeme_id, adet, toplam_tutar, kdv, cari_id, tarih, belge_no, notlar } = req.body;
   const eski = db.prepare('SELECT * FROM paketleme_alimlar WHERE id = ?').get(req.params.id);
   if (!eski) return res.status(404).json({ hata: t(getLang(req), 'paketlemeAlimNotFound') });
   const mid = malzeme_id || eski.malzeme_id;
   const ad = parseFloat(adet) || 0;
   const tutar = parseFloat(toplam_tutar) || 0;
   const birim = ad > 0 ? Math.round((tutar / ad) * 10000) / 10000 : 0;
+  const kdvTutar = paketlemeAlimKdv(kdv, eski.kdv || 0);
+  const alimTarih = tarih || eski.tarih;
   db.prepare(`
-    UPDATE paketleme_alimlar SET malzeme_id=?, adet=?, toplam_tutar=?, birim_fiyat=?, cari_id=?, tarih=?, belge_no=?, notlar=?
+    UPDATE paketleme_alimlar SET malzeme_id=?, adet=?, toplam_tutar=?, kdv=?, birim_fiyat=?, cari_id=?, tarih=?, belge_no=?, notlar=?
     WHERE id=?
-  `).run(mid, ad, tutar, birim, cari_id ? parseInt(cari_id) : null, tarih || eski.tarih, belge_no || '', notlar || '', req.params.id);
+  `).run(mid, ad, tutar, kdvTutar, birim, cari_id ? parseInt(cari_id) : null, alimTarih, belge_no || '', notlar || '', req.params.id);
 
   const malzemeAdi = db.prepare('SELECT adi FROM paketleme_malzemeleri WHERE id = ?').get(mid);
   cariSenkron('paketleme_alim:' + req.params.id + ':', [{
     kaynak: 'paketleme_alim:' + req.params.id + ':',
     cari_id,
-    tutar,
+    tutar: tutar + kdvTutar, // cariye KDV dahil borç
+    tarih: alimTarih,
     aciklama: 'Paketleme Alımı' + (malzemeAdi ? ' - ' + malzemeAdi.adi : ''),
     belge_no: belge_no || ''
   }]);
