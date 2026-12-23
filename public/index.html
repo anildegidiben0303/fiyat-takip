@@ -6797,6 +6797,23 @@ document.getElementById('btnOdemeEditSave').addEventListener('click', async () =
 // yeni ödeme butonu
 document.getElementById('btnOdemeEkle').addEventListener('click', () => openOdemeModal());
 
+// ödeme satırında firma adının altında görünen açıklama
+function odemeAciklamaHtml(aciklama) {
+  const metin = (aciklama || '').trim();
+  if (!metin) return '';
+  return '<div class="odeme-aciklama" style="font-size:11px;color:#64748b;font-weight:400;line-height:1.3;margin-top:2px;max-width:260px;white-space:normal;overflow-wrap:anywhere;">' + esc(metin) + '</div>';
+}
+
+// kredi başlık satırının açıklaması: rotatifte ana kayıt, taksitlide tüm taksitlerde ortak olan metin
+function krediGrupAciklamasi(taksitler) {
+  if (taksitler[0].odeme_turu === 'Rotatif Kredi') {
+    const ana = taksitler.find(t => t.rotatif_ay == null);
+    return ana ? ana.aciklama : '';
+  }
+  const metinler = taksitler.map(t => (t.aciklama || '').replace(/\s*\(Taksit \d+\/\d+\)$/, '').trim());
+  return metinler.every(m => m === metinler[0]) ? metinler[0] : '';
+}
+
 // ödeme listesini yükle
 async function loadOdemeler() {
   try {
@@ -6957,7 +6974,7 @@ async function loadOdemeler() {
         else tr.className = 'kredi-sub-row';
       }
       tr.innerHTML = `
-        <td>${isSub ? '' : esc(odemeAdi(row))}</td>
+        <td>${isSub ? '' : esc(odemeAdi(row))}${odemeAciklamaHtml(row.aciklama)}</td>
         <td><span class="odeme-type-badge ${typeClass}">${isSub ? subBadge : esc(row.odeme_turu)}</span></td>
         <td class="price ${pc}" style="white-space:normal;">
           <div style="white-space:nowrap;">${para} ${formatPara(row.tutar)}</div>
@@ -7038,7 +7055,7 @@ async function loadOdemeler() {
       const krediTuru = taksitler[0].odeme_turu || 'Taksitli Kredi';
       const krediTurClass = krediTuru === 'Rotatif Kredi' ? 'type-rotatif-kredi' : (krediTuru === 'Spot Kredi' ? 'type-spot-kredi' : 'type-taksitli-kredi');
       groupTr.innerHTML = `
-        <td>🏦 ${esc(firma)}</td>
+        <td>🏦 ${esc(firma)}${odemeAciklamaHtml(krediGrupAciklamasi(taksitler))}</td>
         <td><span class="odeme-type-badge ${krediTurClass}">${esc(krediTuru)}</span></td>
         <td class="price" style="font-weight:800;white-space:normal;">
           <div style="white-space:nowrap;">₺ ${formatPara(anaParaToplam)}</div>
