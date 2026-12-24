@@ -2922,6 +2922,7 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       var txt = (el.textContent || '').trim();
       if (map[txt]) { el.textContent = t(map[txt]); el.setAttribute('data-tr', '1'); }
     });
+    genelGiderTurleriIsaretle(); // işaret, çevrilmiş tür adıyla yenilensin
     // input placeholder'ları
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(el) {
       var ph = el.getAttribute('placeholder') || '';
@@ -6999,8 +7000,33 @@ function krediGrupAciklamasi(taksitler) {
   return metinler.every(m => m === metinler[0]) ? metinler[0] : '';
 }
 
+// Tür filtresinde genel gidere sayılan türleri işaretle. Liste sunucudan gelir (yüzdeyi hesaplayan listeyle aynı).
+// Sadece görünen etiket (label) değişir; seçeneğin değeri ve metni aynı kalır.
+// Liste kapalıyken seçili tür işaretsiz durur: kutuda "Kira ✓ Genel Gider" değil "Kira" yazar.
+function genelGiderTurleriIsaretle(listeAcik) {
+  const turler = window._genelGiderTurleri;
+  if (!turler) return;
+  document.querySelectorAll('#odemeTurFilter option').forEach(o => {
+    if (!turler.includes(o.value)) return;
+    const ad = o.textContent.trim();
+    o.label = (o.selected && listeAcik !== true) ? ad : ad + ' ✓ ' + t('odemeler.genelGiderIsaret');
+  });
+}
+['mousedown', 'touchstart', 'keydown'].forEach(olay => odemeTurFilter.addEventListener(olay, () => genelGiderTurleriIsaretle(true), { passive: true }));
+['change', 'blur'].forEach(olay => odemeTurFilter.addEventListener(olay, () => genelGiderTurleriIsaretle()));
+async function genelGiderTurleriYukle() {
+  if (window._genelGiderTurleri) return;
+  try {
+    const res = await apiFetch('/api/odemeler/genel-gider-turleri');
+    if (!res.ok) return;
+    window._genelGiderTurleri = await res.json();
+    genelGiderTurleriIsaretle();
+  } catch (e) { /* işaret olmadan devam */ }
+}
+
 // ödeme listesini yükle
 async function loadOdemeler() {
+  genelGiderTurleriYukle();
   try {
     const durum = odemeDurumFilter.value;
     const tur = odemeTurFilter.value;

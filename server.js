@@ -3211,6 +3211,9 @@ function genelGiderDetayYetkisi(req) {
   return perms.includes('genel_gider_detay');
 }
 
+// genel gidere giren türler (Ödemeler'deki tür listesinde işaretlemek için)
+app.get('/api/odemeler/genel-gider-turleri', (req, res) => res.json(GENEL_GIDER_TURLERI));
+
 // genel gider yıllık toplamları (GENEL_GIDER_TURLERI)
 app.get('/api/odemeler/genel-gider-yillik', (req, res) => {
   const rows = db.prepare(`
