@@ -2621,6 +2621,10 @@ app.delete('/api/gerceklesen/:id', (req, res) => {
 
 // --- ÖDEME PLANI API ---
 
+// Gerçekleşen'deki genel gidere giren ödeme türleri. KDV, KDV Tevkifatı ve Kurumlar Vergisi (Geçici) genel gider değildir.
+// 'Vergi' artık seçilemiyor ama eski kayıtlar sayılmaya devam eder.
+const GENEL_GIDER_TURLERI = ['Kredi Kartı', 'Kira', 'Maaş', 'SGK', 'Gelir Vergisi Stopaj (Muhtasar)', 'Vergi'];
+
 // ödemelerdeki "Çek" ve "Nakit" kayıtlarını cariye yansıt (ödeme hareketi olarak)
 function odemeCariSenkron(odeme) {
   const prefix = 'odeme:' + odeme.id + ':';
@@ -3165,9 +3169,9 @@ app.get('/api/odemeler/aylik-birlestir', (req, res) => {
   // bakiyeleri hesapla
   aylar.forEach(h => {
     h.bakiye = h.gelir_toplam - h.gider_toplam;
-    // genel gider: Kredi Kartı, Kira, Maaş, Vergi
+    // genel gider
     h.genel_gider_toplam = h.gider_kayitlari
-      .filter(o => o.odeme_turu === 'Kredi Kartı' || o.odeme_turu === 'Kira' || o.odeme_turu === 'Maaş' || o.odeme_turu === 'Vergi')
+      .filter(o => GENEL_GIDER_TURLERI.includes(o.odeme_turu))
       .reduce((s, o) => s + o.tutar, 0);
   });
 
@@ -3207,12 +3211,12 @@ function genelGiderDetayYetkisi(req) {
   return perms.includes('genel_gider_detay');
 }
 
-// genel gider yıllık toplamları (Kredi Kartı, Kira, Maaş, Vergi)
+// genel gider yıllık toplamları (GENEL_GIDER_TURLERI)
 app.get('/api/odemeler/genel-gider-yillik', (req, res) => {
   const rows = db.prepare(`
     SELECT vade_tarihi, tutar FROM odemeler
-    WHERE odeme_turu IN ('Kredi Kartı', 'Kira', 'Maaş', 'Vergi')
-  `).all();
+    WHERE odeme_turu IN (${GENEL_GIDER_TURLERI.map(() => '?').join(',')})
+  `).all(...GENEL_GIDER_TURLERI);
   const yillik = {};
   rows.forEach(r => {
     const yil = (r.vade_tarihi || '').substring(0, 4);
@@ -3231,10 +3235,10 @@ app.get('/api/odemeler/genel-gider-detay', (req, res) => {
   if (yillar.length === 0) return res.json([]);
   const rows = db.prepare(`
     SELECT id, firma_adi, odeme_turu, tutar, para_birimi, vade_tarihi, aciklama, durum FROM odemeler
-    WHERE odeme_turu IN ('Kredi Kartı', 'Kira', 'Maaş', 'Vergi')
+    WHERE odeme_turu IN (${GENEL_GIDER_TURLERI.map(() => '?').join(',')})
       AND substr(vade_tarihi, 1, 4) IN (${yillar.map(() => '?').join(',')})
     ORDER BY vade_tarihi ASC, id ASC
-  `).all(...yillar);
+  `).all(...GENEL_GIDER_TURLERI, ...yillar);
   res.json(rows);
 });
 

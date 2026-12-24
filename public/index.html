@@ -579,7 +579,7 @@
 .type-kredi-karti { background: #fef3c7; color: #92400e; }
 .type-kira { background: #fef2f2; color: #991b1b; }
 .type-maas { background: #f0f9ff; color: #075985; }
-.type-vergi { background: #fff7ed; color: #9a3412; }
+.type-vergi, .type-gelir-vergisi, .type-kdv, .type-kdv-tevkifati, .type-kurumlar-vergisi { background: #fff7ed; color: #9a3412; }
 .type-sgk { background: #cffafe; color: #155e75; }
 .kredi-group-row { background: #eef2ff; cursor: pointer; transition: background 0.15s; }
 .kredi-group-row:hover { background: #e0e7ff; }
@@ -1114,7 +1114,10 @@
           <option value="Vadeli Ödeme">Vadeli Ödeme</option>
           <option value="Kira">Kira</option>
           <option value="Maaş">Maaş</option>
-          <option value="Vergi">Vergi</option>
+          <option value="Gelir Vergisi Stopaj (Muhtasar)">Gelir Vergisi Stopaj (Muhtasar)</option>
+          <option value="KDV">KDV</option>
+          <option value="KDV Tevkifatı">KDV Tevkifatı</option>
+          <option value="Kurumlar Vergisi (Geçici)">Kurumlar Vergisi (Geçici)</option>
           <option value="SGK">SGK</option>
         </select>
         <button class="btn-primary btn-sm" id="btnOdemeEkle">+ Yeni Ödeme</button>
@@ -1826,7 +1829,10 @@
               <option value="Vadeli Ödeme">Vadeli Ödeme</option>
               <option value="Kira">Kira</option>
               <option value="Maaş">Maaş</option>
-              <option value="Vergi">Vergi</option>
+              <option value="Gelir Vergisi Stopaj (Muhtasar)">Gelir Vergisi Stopaj (Muhtasar)</option>
+              <option value="KDV">KDV</option>
+              <option value="KDV Tevkifatı">KDV Tevkifatı</option>
+              <option value="Kurumlar Vergisi (Geçici)">Kurumlar Vergisi (Geçici)</option>
               <option value="SGK">SGK</option>
             </select>
           </div>
@@ -2807,6 +2813,7 @@ el = document.getElementById('tabBtnGelirTakip'); if (el) el.childNodes[0].textC
       'Kredi Kartı': 'odemeler.typeKrediKarti',
       'Taksitli Kredi': 'odemeler.typeTaksitliKredi', 'Spot Kredi': 'odemeler.typeSpotKredi', 'Rotatif Kredi': 'odemeler.typeRotatifKredi', 'Vadeli Ödeme': 'odemeler.typeVadeliOdeme',
       'Kira': 'odemeler.typeKira', 'Maaş': 'odemeler.typeMaas', 'Vergi': 'odemeler.typeVergi', 'SGK': 'odemeler.typeSgk',
+      'Gelir Vergisi Stopaj (Muhtasar)': 'odemeler.typeStopaj', 'KDV Tevkifatı': 'odemeler.typeKdvTevkifati', 'Kurumlar Vergisi (Geçici)': 'odemeler.typeKurumlarVergisi',
       // Haftalık etiketler
       'Gecikmiş': 'odemeler.weekOverdue', 'Bu Hafta': 'odemeler.weekThisWeek',
       'Bu Ay': 'odemeler.weekThisMonth',
@@ -6582,6 +6589,19 @@ function spotSatirlariTemizle() {
   document.querySelector('[name="spotTarih"]').value = '';
 }
 
+// ödeme türünü seç; listeden kaldırılmış eski bir türse (ör. Vergi) sadece bu kayıt için geçici
+// seçenek ekler, böylece eski kayıt düzenlenip kaydedilince türü değişmez
+function odemeTuruSec(tur) {
+  const sel = document.getElementById('odemeEditTuru');
+  sel.querySelectorAll('option[data-eski-tur]').forEach(o => o.remove());
+  if (tur && !Array.from(sel.options).some(o => o.value === tur)) {
+    const opt = new Option(tur, tur);
+    opt.setAttribute('data-eski-tur', '1');
+    sel.add(opt);
+  }
+  sel.value = tur;
+}
+
 // modal aç/kapat
 function openOdemeModal(id) {
   odemeDuzenlemeId = id || null;
@@ -6590,7 +6610,7 @@ function openOdemeModal(id) {
   odemeEditForm.reset();
   fillCariSelect(document.querySelector('[name="odemeEditCari"]'), '');
   // sonra özel varsayılanları ata (reset'in üzerine yaz)
-  document.getElementById('odemeEditTuru').value = 'Rotatif Kredi';
+  odemeTuruSec('Rotatif Kredi');
   document.querySelector('[name="odemeEditKrediVade"]').value = '1';
   document.querySelector('[name="odemeEditId"]').value = '';
   document.querySelector('[name="odemeEditDurum"]').value = 'Bekliyor';
@@ -6661,7 +6681,7 @@ function openOdemeModal(id) {
       document.querySelector('[name="odemeEditId"]').value = mainRow.id;
       document.querySelector('[name="odemeEditFirmaAdi"]').value = mainRow.firma_adi || '';
       fillCariSelect(document.querySelector('[name="odemeEditCari"]'), mainRow.cari_id || '');
-      document.querySelector('[name="odemeEditTuru"]').value = mainRow.odeme_turu;
+      odemeTuruSec(mainRow.odeme_turu);
       document.querySelector('[name="odemeEditTutar"]').value = (mainRow.odeme_turu === 'Rotatif Kredi') ? (mainRow.ana_para || mainRow.tutar) : mainRow.tutar;
       document.querySelector('[name="odemeEditParaBirimi"]').value = mainRow.para_birimi;
       document.querySelector('[name="odemeEditVade"]').value = mainRow.vade_tarihi;
