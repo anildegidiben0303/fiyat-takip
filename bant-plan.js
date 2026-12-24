@@ -47,9 +47,9 @@ function bloklar(gunler, kapaliMi) {
   return sonuc;
 }
 
-// Siparişi renk satırlarına ayırır; tamamlanan ve yüklenenler gelmez.
+// Siparişi renk satırlarına ayırır; tamamlanan, iptal edilen ve yüklenenler gelmez.
 function siparisKalemleri(s) {
-  if (String(s.durum || '').startsWith('Tamamland')) return [];
+  if (/^(Tamamland|İptal)/.test(String(s.durum || ''))) return [];
   const terminler = [s.termin, ...jsonDizi(s.termin_detay).map(t => t && t.termin)].filter(t => gunNo(t) !== null).sort();
   const termin = terminler[0] || '';
   const ortak = { siparisId: s.id, model: s.urun_aciklamasi || '', musteri: s.musteri_adi || '', gorsel: s.gorsel || '' };

@@ -29,7 +29,7 @@ test('tekrar siparişte adet tutan bantta sayılır, diğeri sorulur', () => {
   assert.deepEqual(r.map(x => [x.siparisId, !!x.benzer]), [[2, true]]);
 });
 test('tamamlanan sipariş ve geçen yılki aynı model', () => {
-  assert.equal(bekle([sip(1, 'X1', { durum: 'Tamamlandı' })], []).length, 0);
+  assert.equal(bekle([sip(1, 'X1', { durum: 'Tamamlandı' }), sip(2, 'X2', { durum: 'İptal' })], []).length, 0);
   assert.deepEqual(bekle([sip(1, 'MARCOS')], hucre(1, 'MARCOS 7000 ADET', ['2026-01-05'])).map(x => x.benzer), [null]);
   assert.deepEqual(bekle([sip(1, 'MARCOS')], hucre(1, 'MARCOS 1000 ADET', ['2026-01-05'])).map(x => !!x.benzer), [true]);
   assert.equal(bekle([sip(1, 'MARCOS')], hucre(1, 'MARCOS 1000 ADET 01.02.2027', ['2026-10-05'])).length, 0);
