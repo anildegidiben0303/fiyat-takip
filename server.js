@@ -778,7 +778,7 @@ const swaggerDoc = {
       get: { tags: ['Fiyatlar'], summary: 'Maliyet Excel\'i indir', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { '200': { description: 'Excel dosyası' } } }
     },
     '/api/siparisler': {
-      get: { tags: ['Siparişler'], summary: 'Siparişleri listele', parameters: [{ name: 'bant', in: 'query', schema: { type: 'string' }, description: 'Bant sıralaması için 1' }], responses: { '200': { description: 'Sipariş listesi' } } },
+      get: { tags: ['Siparişler'], summary: 'Siparişleri listele', responses: { '200': { description: 'Sipariş listesi' } } },
       post: { tags: ['Siparişler'], summary: 'Fiyatı siparişe aktar', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { fiyat_id: { type: 'integer' } } } } } }, responses: { '201': { description: 'Aktarıldı' } } }
     },
     '/api/siparisler/{id}': {
@@ -1280,22 +1280,8 @@ app.post('/api/gerceklesen/excel', excelUpload.single('excel'), async (req, res)
 
 // --- SİPARİŞ API ---
 
-app.get('/api/siparisler', async (req, res) => {
-  const rows = db.prepare('SELECT * FROM siparisler ORDER BY created_at DESC').all();
-  if (req.query.bant === '1') {
-    const bd = path.join(uploadsDir, 'bant.xlsx'); if (fs.existsSync(bd)) { try {
-      const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(bd); const ws = wb.worksheets[0]; if (ws) {
-      const mt = new Map(); ws.eachRow((row, rn) => { if (rn === 1) return; const dc = row.getCell(1).value; if (!dc) return;
-        let rd; if (dc instanceof Date) rd = dc; else rd = new Date(dc); if (isNaN(rd.getTime())) return; const rts = rd.getTime();
-        row.eachCell((cell, cn) => { if (cn === 1) return; const m = String(cell.value||'').match(/[A-Z]\d{3,4}[A-Z]\d{1,3}/g);
-          if (m) m.forEach(c => { if (!mt.has(c) || rts < mt.get(c)) mt.set(c, rts); }); });
-      });
-      rows.forEach(r => { r._bantSira = null; const u = (r.urun_aciklamasi||'').toUpperCase(); let ek = Infinity;
-        mt.forEach((ts, c) => { if (u.includes(c) && ts < ek) ek = ts; }); if (ek < Infinity) r._bantSira = ek; });
-      rows.sort((a, b) => (a._bantSira===null?1:b._bantSira===null?-1:a._bantSira-b._bantSira));
-    }} catch(e) {} }
-  }
-  res.json(rows);
+app.get('/api/siparisler', (req, res) => {
+  res.json(db.prepare('SELECT * FROM siparisler ORDER BY created_at DESC').all());
 });
 
 // fiyat kaydını siparişe aktar (fiyattan sil, siparişe ekle)
@@ -1366,57 +1352,9 @@ app.post('/api/siparisler', (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid, mesaj: 'Siparişe aktarıldı' });
 });
 
-// --- BANT PROGRAMI ---
-app.get('/api/siparisler/bant-excel', async (req, res) => {
-  const bd = path.join(uploadsDir, 'bant.xlsx'); if (fs.existsSync(bd)) return res.download(bd);
-  const rows = db.prepare('SELECT * FROM siparisler ORDER BY siparis_tarihi DESC').all();
-  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Bant');
-  ws.columns=[{header:'Sip.No',key:'id',width:8},{header:'Müşteri',key:'musteri',width:20},{header:'Firma',key:'firma',width:14},{header:'Model',key:'model',width:16},{header:'Renk',key:'renk',width:16},{header:'Adet',key:'adet',width:8},{header:'Birim Fiyat',key:'fiyat',width:12},{header:'Toplam',key:'toplam',width:14},{header:'Termin',key:'termin',width:12},{header:'Durum',key:'durum',width:14},{header:'Not',key:'not',width:20}];
-  ws.getRow(1).eachCell(c=>{c.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E40AF'}};c.alignment={horizontal:'center',vertical:'middle'};c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};});ws.getRow(1).height=22;
-  const bg=new Date().toISOString().split('T')[0];let rn=2,brd={top:{style:'thin',color:{argb:'FFE2E8F0'}},bottom:{style:'thin',color:{argb:'FFE2E8F0'}},left:{style:'thin',color:{argb:'FFE2E8F0'}},right:{style:'thin',color:{argb:'FFE2E8F0'}}};
-  rows.forEach(sip=>{const rd=[];try{const d=JSON.parse(sip.renk_detay||'[]');if(Array.isArray(d))rd.push(...d);}catch(e){}if(rd.length>0){rd.forEach((x,i)=>{const ad=parseInt(x.adet)||0;ws.addRow({id:i===0?sip.id:'',musteri:i===0?sip.musteri_adi:'',firma:i===0?sip.firma_adi:'',model:i===0?sip.urun_aciklamasi:'',renk:x.renk||'',adet:ad,fiyat:i===0?sip.fiyat+' '+sip.para_birimi:'',toplam:(sip.fiyat*ad).toFixed(2)+' '+sip.para_birimi,termin:i===0?(sip.termin||''):'',durum:i===0?sip.durum:'',not:i===0?(sip.notlar||''):''});if(sip.termin&&sip.termin<bg)ws.getRow(rn).eachCell(c=>{c.font={color:{argb:'FFDC2626'}};});rn++;});}else{ws.addRow({id:sip.id,musteri:sip.musteri_adi,firma:sip.firma_adi,model:sip.urun_aciklamasi,renk:sip.renk||'-',adet:sip.miktar,fiyat:sip.fiyat+' '+sip.para_birimi,toplam:(sip.fiyat*sip.miktar).toFixed(2)+' '+sip.para_birimi,termin:sip.termin||'',durum:sip.durum,not:sip.notlar||''});if(sip.termin&&sip.termin<bg)ws.getRow(rn).eachCell(c=>{c.font={color:{argb:'FFDC2626'}};});rn++;}});
-  for(let r=2;r<rn;r++){ws.getRow(r).eachCell(c=>{c.border=brd;c.alignment={vertical:'middle'};});}
-  res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition','attachment; filename="Bant_Plani.xlsx"');await wb.xlsx.write(res);res.end();
-});
-app.post('/api/siparisler/bant-excel',(req,res)=>{excelUpload.single('excel')(req,res,(err)=>{if(err)return res.status(400).json({hata:err.message||t(getLang(req), 'excelNoFile')});if(!req.file)return res.status(400).json({hata:t(getLang(req), 'excelNotSelected')});const h=path.join(uploadsDir,'bant.xlsx');if(fs.existsSync(h))fs.unlinkSync(h);fs.renameSync(req.file.path,h);res.json({mesaj:t(getLang(req), 'excelUploadedOk')});});});
-app.delete('/api/siparisler/bant-excel',(req,res)=>{const h=path.join(uploadsDir,'bant.xlsx');if(fs.existsSync(h))fs.unlinkSync(h);res.json({mesaj:t(getLang(req), 'fiyatDeleted')});});
-const srd=()=>path.join(uploadsDir,'bant_secenek_renk.json');
-app.get('/api/siparisler/bant-secenek-renk',(req,res)=>{try{res.json(JSON.parse(fs.readFileSync(srd(),'utf8')));}catch(e){res.json({});}});
-app.post('/api/siparisler/bant-secenek-renk',(req,res)=>{const{key,renk}=req.body;if(!key)return res.status(400).json({hata:t(getLang(req), 'bantRequired')});let d={};try{d=JSON.parse(fs.readFileSync(srd(),'utf8'));}catch(e){}d[key]=renk||'#dbeafe';fs.writeFileSync(srd(),JSON.stringify(d));res.json({mesaj:'ok'});});
-const ad=()=>path.join(uploadsDir,'bant_atama.json');
-const ao=()=>{try{return JSON.parse(fs.readFileSync(ad(),'utf8'));}catch(e){return{};}};
-const ay=(d)=>fs.writeFileSync(ad(),JSON.stringify(d));
-app.get('/api/siparisler/bant-atama',(req,res)=>{res.json(ao());});
-app.post('/api/siparisler/bant-atama',(req,res)=>{
-  const{key,siparis_id,urun,renk,adet,termin,hucreRenk,sure}=req.body;if(!key)return res.status(400).json({hata:t(getLang(req), 'bantRequired')});
-  const atamalar=ao();const[sr,col]=key.split('-').map(Number);const sa=isNaN(parseInt(sure))?1:parseInt(sure);
-  if(siparis_id||hucreRenk){const es=(atamalar[key]&&atamalar[key].sure)?atamalar[key].sure:0;const esf=es>0?Math.max(0,sa-es):sa;
-    if(esf>0&&!isNaN(sr)&&!isNaN(col)){Object.entries(atamalar).filter(([k])=>{const p=k.split('-');return parseInt(p[1])===col&&parseInt(p[0])>sr;}).sort((a,b)=>parseInt(b[0].split('-')[0])-parseInt(a[0].split('-')[0])).forEach(([ok,ov])=>{const nr=parseInt(ok.split('-')[0])+esf;atamalar[nr+'-'+col]=ov;if(ok!==nr+'-'+col)delete atamalar[ok];});}
-    atamalar[key]={siparis_id:siparis_id||0,urun:urun||'',renk:renk||'',adet:adet||0,termin:termin||'',hucreRenk:hucreRenk||'',sure:sa};}else{delete atamalar[key];}
-  ay(atamalar);res.json({mesaj:t(getLang(req), 'bantSaved')});
-});
-app.post('/api/siparisler/bant-satir-ekle',(req,res)=>{
-  const{satir,adet,kolon}=req.body;const s=parseInt(satir),a=parseInt(adet)||1,k=parseInt(kolon);
-  if(!s||s<1||a<1||!k)return res.status(400).json({hata:t(getLang(req), 'bantInvalid')});
-  const atamalar=ao(),yeni={};Object.entries(atamalar).forEach(([key,val])=>{const[r,c]=key.split('-').map(Number);if(r>=s&&c===k)yeni[(r+a)+'-'+c]=val;else yeni[key]=val;});ay(yeni);res.json({mesaj:a + ' ' + t(getLang(req), 'bantRowAdded')});
-});
-app.delete('/api/siparisler/bant-satir-sil',(req,res)=>{
-  const{satir,adet,kolon}=req.body;const s=parseInt(satir),a=parseInt(adet)||1,k=parseInt(kolon);
-  if(!s||s<1||a<1||!k)return res.status(400).json({hata:t(getLang(req), 'bantInvalid')});
-  const atamalar=ao(),yeni={};Object.entries(atamalar).forEach(([key,val])=>{const[r,c]=key.split('-').map(Number);if(c===k){if(r>=s&&r<s+a)return;if(r>=s+a)yeni[(r-a)+'-'+c]=val;else yeni[key]=val;}else yeni[key]=val;});ay(yeni);res.json({mesaj:a + ' ' + t(getLang(req), 'bantRowDeleted')});
-});
-app.get('/api/siparisler/bant-json',async(req,res)=>{
-  const bd=path.join(uploadsDir,'bant.xlsx');if(!fs.existsSync(bd))return res.json({hata:t(getLang(req), 'bantExcelNotFound')});
-  try{const wb=new ExcelJS.Workbook();await wb.xlsx.readFile(bd);const ws=wb.worksheets[0];if(!ws)return res.json({hata:t(getLang(req), 'bantSheetNotFound')});
-    const sl=db.prepare('SELECT id,urun_aciklamasi FROM siparisler').all();const mm=new Map();
-    sl.forEach(s=>{const c=(s.urun_aciklamasi||'').toUpperCase().match(/[A-Z]\d{3,4}[A-Z]\d{1,3}/g);if(c)c.forEach(x=>mm.set(x,s.id));});
-    const bl=[],sr=[],mc=ws.columnCount||23;ws.eachRow((row,rn)=>{const v=[];for(let c=1;c<=mc;c++){const cell=row.getCell(c);let val=cell.value;if(val instanceof Date)val=val.toISOString().split('T')[0];else if(val&&typeof val==='object'&&val.richText)val=val.richText.map(t=>t.text).join('');v.push(String(val||''));}if(rn===1)bl.push(...v);else sr.push(v);});
-    const bs=new Date('2026-06-01').getTime();const fl=[];sr.forEach(s=>{const ts=s[0];if(!ts)return;const d=new Date(ts);if(isNaN(d.getTime())||d.getTime()<bs)return;fl.push(s);});
-    const cc=bl.length;const bosS=[],tarS=[];const dr=/^\d{4}-\d{2}-\d{2}/;
-    for(let c=0;c<cc;c++){let bos=true,tc=0;for(let r=0;r<fl.length;r++){const v=fl[r][c];if(v&&v.trim())bos=false;if(dr.test(v))tc++;}if(bos)bosS.push(c+1);if(tc>fl.length*0.7)tarS.push(c+1);}
-    const ks=new Set([1,...tarS]);const tm=fl.map(s=>s.map((v,i)=>ks.has(i+1)?v:''));
-    res.json({basliklar:bl,satirlar:tm,stiller:[],bosSutunlar:bosS,tarihSutunlar:tarS,modelSiparisMap:Object.fromEntries(mm),atamalar:ao()});}catch(e){res.status(500).json({hata:t(getLang(req), 'bantReadError') + ': ' + e.message});}
-});
+// --- BANT PROGRAMI --- (bant-plan.js)
+require('./bant-plan')(app, { db, uploadsDir, multer });
+
 app.get('/api/siparisler/:id/excel',async(req,res)=>{
   const row=db.prepare('SELECT * FROM siparisler WHERE id = ?').get(req.params.id);if(!row)return res.status(404).json({hata:'Bulunamadı'});
   if(row.excel_dosya){const d=path.join(uploadsDir,path.basename(row.excel_dosya||''));if(fs.existsSync(d))return res.download(d);}

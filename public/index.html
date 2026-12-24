@@ -450,19 +450,45 @@
     letter-spacing: 0.5px;
   }
 
-  /* bant grid */
+  /* bant programı: örnek Excel düzeni (tarih | model | siyah ayraç) */
   #bantView{display:none}#bantView.active{display:block}
   body.bant-full .main{max-width:none;margin:0}
   body.bant-full .topbar,body.bant-full .tab-bar{display:none}
-  .bant-grid-wrap{overflow:auto;max-height:80vh;border:1px solid #e2e8f0;border-radius:8px}
-  .bant-grid{border-collapse:collapse;font-size:11px;white-space:nowrap}
-  .bant-grid th{position:sticky;top:0;z-index:2;background:#1e293b;color:#fff;padding:6px 8px;font-size:10px;text-align:center;border:1px solid #334155;min-width:220px}
-  .bant-grid th:first-child{position:sticky;left:0;z-index:3;min-width:50px;width:50px;font-size:9px}
-  .bant-grid td{padding:4px 6px;border:1px solid #e2e8f0;text-align:center;vertical-align:middle;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-  .bant-grid td:first-child{position:sticky;left:0;background:var(--bg-th);font-weight:700;font-size:9px;z-index:1;text-align:center;min-width:50px;width:50px}
-  .bant-grid tr:hover td{background:#fefce8}.bant-grid tr:hover td:first-child{background:#e2e8f0}
-  .bant-grid .has-order{background:#dcfce7;font-weight:600;cursor:pointer;border:2px solid #059669}
-  .bant-grid .has-order:hover{background:#bbf7d0}.bant-grid .empty-cell{color:#cbd5e1}
+  .bant-grid-wrap{overflow:auto;height:calc(100vh - 150px);min-height:420px;border:1px solid #000;position:relative;background:#fff}
+  .bant-grid{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px;white-space:nowrap;width:max-content}
+  .bant-grid th,.bant-grid td{padding:0 4px;height:20px;line-height:20px;overflow:hidden;border:0;text-align:left;font-size:11px}
+  .bant-grid thead th{position:sticky;top:0;z-index:5;height:34px;line-height:34px;background:#808080;color:#000;font-size:19px;font-weight:800;text-transform:none;letter-spacing:0}
+  .bant-grid thead th.bt,.bant-grid thead th.ba,.bant-grid td.ba{background:#000}
+  .bant-grid thead th.bb{cursor:pointer}.bant-grid thead th.bb:hover{background:#949494}
+  .bant-grid thead th small{font-size:11px;font-weight:600;margin-left:8px}
+  .bant-grid td.bt{color:#c00000;text-align:right;font-size:10px;background:#fff}
+  .bant-grid tr.kapali td{background:#000;color:#8a2b2b}
+  .bant-grid tr.hafta td.bt,.bant-grid tr.hafta td.bb{border-top:1px solid #d1d5db}
+  .bant-grid tr.bugun td.bt{background:#c00000;color:#fff;font-weight:800}
+  .bant-grid td.bb{position:relative;cursor:pointer;color:#111;background:#fff}
+  .bant-grid td.bb.dolu{overflow:visible;font-weight:600}
+  .bant-grid td.bb.koyu{color:#fff}
+  .bant-grid td.bb:hover{box-shadow:inset 0 0 0 2px #1d4ed8}
+  .bant-grid td.bb.secili{box-shadow:inset 0 0 0 3px #1d4ed8}
+  .bant-grid td.bb.bulundu{box-shadow:inset 0 0 0 3px #ef4444}
+  .bant-grid .bres{position:absolute;right:4px;top:0;z-index:2;display:flex;gap:3px;pointer-events:none}
+  .bant-grid .bres img{max-width:92px;object-fit:contain;background:#fff;display:block}
+  .bant-grid .bnot{display:inline-block;margin-right:3px;color:#b91c1c;background:#fff;border-radius:3px;padding:0 3px;line-height:14px;font-size:10px}
+  .bant-grid .bgec{display:inline-block;margin-left:6px;background:#fff;color:#b91c1c;border-radius:3px;padding:0 4px;line-height:14px;font-size:10px;font-weight:700}
+  .bant-bekleyen{border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;margin-bottom:10px}
+  .bant-bekleyen>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:#92400e;font-size:14px}
+  .bant-bekleyen .liste{max-height:270px;overflow:auto;border-top:1px solid #fde68a}
+  .bant-bekleyen .satir{display:flex;align-items:center;gap:12px;padding:7px 12px;border-bottom:1px solid #fef3c7;font-size:13px;flex-wrap:wrap}
+  .bant-bekleyen .satir img,.bant-bekleyen .satir .bos{width:38px;height:38px;object-fit:contain;background:#fff;border-radius:4px;flex-shrink:0}
+  .bant-bekleyen .kim{flex:1 1 220px;min-width:0}.bant-bekleyen .oneri{flex:2 1 300px;min-width:0}
+  .bant-bekleyen .alt{font-size:12px;color:#64748b}.bant-bekleyen .uyari{color:#b91c1c;font-weight:600}
+  .bant-bekleyen .dugme{display:flex;gap:6px;flex-wrap:wrap}
+  .bant-form{display:grid;grid-template-columns:1fr 1fr 90px;gap:10px 12px}
+  .bant-form .tam{grid-column:1/-1}.bant-form label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:3px}
+  .bant-form .secim{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500;color:#1e293b;margin:0}.bant-form .secim input{width:18px;height:18px;flex-shrink:0}
+  .bant-sonuc{font-size:13px;border-radius:6px;padding:9px 11px;background:#f1f5f9;color:#334155;line-height:1.5}
+  .bant-sonuc.uyari{background:#fef3c7;color:#92400e}.bant-sonuc.hata{background:#fee2e2;color:#991b1b}
+  @media (max-width: 768px){.bant-form{grid-template-columns:1fr 1fr}}
 
   @media (max-width: 768px) {
     .form-grid { grid-template-columns: 1fr; }
@@ -470,17 +496,6 @@
     th, td { padding: 6px 8px; }
     .summary-cards { flex-direction: column; }
   }
-  #bantView{display:none}#bantView.active{display:block}
-  body.bant-full .main{max-width:none;margin:0}body.bant-full .topbar,body.bant-full .tab-bar{display:none}
-  .bant-grid-wrap{overflow:auto;max-height:80vh;border:1px solid #e2e8f0;border-radius:8px}
-  .bant-grid{border-collapse:collapse;font-size:11px;white-space:nowrap}
-  .bant-grid th{position:sticky;top:0;z-index:2;background:#1e293b;color:#fff;padding:6px 8px;font-size:10px;text-align:center;border:1px solid #334155;min-width:220px}
-  .bant-grid th:first-child{position:sticky;left:0;z-index:3;min-width:50px;width:50px;font-size:9px}
-  .bant-grid td{padding:4px 6px;border:1px solid #e2e8f0;text-align:center;vertical-align:middle;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-  .bant-grid td:first-child{position:sticky;left:0;background:var(--bg-th);font-weight:700;font-size:9px;z-index:1;text-align:center;min-width:50px;width:50px}
-  .bant-grid tr:hover td{background:#fefce8}.bant-grid tr:hover td:first-child{background:#e2e8f0}
-  .bant-grid .has-order{background:#dcfce7;font-weight:600;cursor:pointer;border:2px solid #059669}.bant-grid .has-order:hover{background:#bbf7d0}
-  .bant-grid .empty-cell{color:#cbd5e1}
 
   /* --- ödeme planı --- */
   .week-cards { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -865,15 +880,18 @@
           <div style="display:flex;gap:6px;align-items:center;">
             <input type="text" id="bantArama" placeholder="🔍 Model ara..." style="width:180px;padding:6px 10px;font-size:12px;border:1px solid #cbd5e1;border-radius:6px;" oninput="bantAra(this.value)">
             <span id="bantAramaSonuc" style="font-size:11px;color:#64748b;"></span>
-            <span id="bantInfo" style="font-size:12px;color:#64748b;"></span>
-            <input type="file" id="bantExcelUpload" accept=".xlsx,.xls" style="display:none" onchange="bantExcelYukle(this.files[0])">
-            <button class="btn-purple btn-sm" onclick="document.getElementById('bantExcelUpload').click()">📤 Yükle</button>
-            <button class="btn-outline btn-sm" onclick="bantExcelIndir()">📥 İndir</button>
+            <button class="btn-outline btn-sm" onclick="bantBuguneGit()">Bugün</button>
+            <button class="btn-outline btn-sm" id="btnBantGecmis" style="display:none;" onclick="bantGecmisDegistir()">Geçmişi göster</button>
+            <button class="btn-outline btn-sm" id="btnBantGeriAl" style="display:none;" onclick="bantGeriAl()">↩ Geri al</button>
+            <input type="file" id="bantExcelUpload" accept=".xlsx" style="display:none" onchange="bantExcelYukle(this.files[0])">
+            <button class="btn-outline btn-sm" id="btnBantYukle" onclick="document.getElementById('bantExcelUpload').click()">📤 Excel yükle</button>
+            <button class="btn-purple btn-sm" id="btnBantIndir" onclick="bantExcelIndir()">📥 Excel indir</button>
             <button class="btn-outline btn-sm" onclick="toggleBantView()">📋 Listeye Dön</button>
           </div>
         </div>
-        <div class="bant-grid-wrap"><table class="bant-grid" id="bantGridTable"><thead></thead><tbody></tbody></table></div>
-        <div class="empty" id="bantEmptyMsg" style="display:none;">Bant Excel'i yüklenmemiş. Lütfen önce 📤 Yükle butonuyla bant planını yükleyin.</div>
+        <details class="bant-bekleyen" id="bantBekleyen" style="display:none;" open><summary id="bantBekleyenBaslik"></summary><div class="liste" id="bantBekleyenListe"></div></details>
+        <div class="bant-grid-wrap" id="bantGridWrap"><table class="bant-grid" id="bantGridTable"><colgroup></colgroup><thead></thead><tbody></tbody></table></div>
+        <div class="empty" id="bantEmptyMsg" style="display:none;">Bant planı henüz yüklenmemiş. 📤 Excel yükle ile bant tablonuzu yükleyin.</div>
       </div>
     </div>
 
@@ -1713,24 +1731,40 @@
 
 <div class="toast" id="toast"></div>
 
-<div class="modal-overlay" id="bantSiparisModal">
-  <div class="modal" style="max-width:600px;">
-    <div class="modal-header"><h3>📋 Sipariş Seç</h3><button class="close-modal" onclick="closeBantSiparisModal()">&times;</button></div>
+<div class="modal-overlay" id="bantModal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header"><h3 id="bantModalBaslik"></h3><button class="close-modal" onclick="bantModalKapat()">&times;</button></div>
     <div class="modal-body">
-      <div style="background:#f0f9ff;border:2px solid #3b82f6;border-radius:10px;padding:10px 14px;margin-bottom:12px;">
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" onclick="bantSatirEkle()" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;">➕ Satır Ekle</button>
-          <button type="button" onclick="bantSatirSil()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;">➖ Satır Sil</button>
-        </div>
-        <div style="font-size:11px;color:#64748b;margin-top:4px;">Sadece seçili sütunda çalışır</div>
+      <div class="bant-form">
+        <div class="tam" id="bfSiparisKutu"><label for="bfSiparis">Sipariş</label><select id="bfSiparis" onchange="bantSiparisDegisti()"></select></div>
+        <label class="tam secim" id="bfTumRenkKutu"><input type="checkbox" id="bfTumRenk" onchange="bantSiparisDegisti()"><span id="bfTumRenkYazi"></span></label>
+        <div><label for="bfBant">Bant</label><select id="bfBant" onchange="bantSureHesapla();bantDene()"></select></div>
+        <div><label for="bfBas">Başlangıç</label><input type="date" id="bfBas" onchange="bantDene()"></div>
+        <div><label for="bfGun">İş günü</label><input type="number" id="bfGun" min="1" max="200" oninput="bantForm.gunElle=true;bantDene()"></div>
+        <div class="tam"><label for="bfMetin">Bantta görünecek yazı</label><input type="text" id="bfMetin" oninput="bantDene()"></div>
+        <div style="grid-column:1/3;"><label for="bfNot">Not</label><textarea id="bfNot" rows="2" style="width:100%;"></textarea></div>
+        <div><label for="bfRenk">Renk</label><input type="color" id="bfRenk" style="width:100%;height:38px;padding:2px;"></div>
+        <label class="tam secim"><input type="checkbox" id="bfKaydir" onchange="bantDene()">Günler doluysa araya al, sonraki işleri ileri kaydır</label>
+        <div class="tam bant-sonuc" id="bfSonuc"></div>
+        <label class="tam secim" id="bfOneCekKutu"><input type="checkbox" id="bfOneCek">Silersem sonraki işleri boşalan günlere çek</label>
       </div>
-      <input type="text" id="bantSiparisSearch" placeholder="🔍 Model veya müşteri ara..." style="margin-bottom:10px;" oninput="filterBantSiparis()">
-      <div style="max-height:400px;overflow-y:auto;" id="bantSiparisList"></div>
     </div>
     <div class="modal-footer">
-      <button class="btn-outline" onclick="closeBantSiparisModal()">İptal</button>
-      <button class="btn-danger btn-sm" id="btnBantSecimiSil" style="display:none;" onclick="bantSecimiSil()">🗑 Seçimi Sil</button>
+      <button class="btn-danger" id="bfSil" onclick="bantIsSil()" style="margin-right:auto;">Banttan sil</button>
+      <button class="btn-outline" onclick="bantModalKapat()">İptal</button>
+      <button class="btn-primary" id="bfKaydet" onclick="bantKaydet()">Kaydet</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="bantHatModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header"><h3>Bant ayarı</h3><button class="close-modal" onclick="document.getElementById('bantHatModal').classList.remove('show')">&times;</button></div>
+    <div class="modal-body"><div class="bant-form">
+      <div class="tam"><label for="bhAd">Bant adı</label><input type="text" id="bhAd"></div>
+      <div class="tam"><label for="bhAdet">Günlük adet</label><input type="number" id="bhAdet" min="0"><div class="alt" id="bhAciklama" style="font-size:12px;color:#64748b;margin-top:4px;"></div></div>
+    </div></div>
+    <div class="modal-footer"><button class="btn-outline" onclick="document.getElementById('bantHatModal').classList.remove('show')">İptal</button><button class="btn-primary" onclick="bantHatKaydet()">Kaydet</button></div>
   </div>
 </div>
 
@@ -6259,87 +6293,190 @@ async function togglePaketlemeView(){
   if(paketlemeViewAktif){pv.classList.add('active');sc.style.display='none';document.getElementById('siparisOzet').style.display='none';_tamamlananDisplay=tsc?tsc.style.display:'';if(tsc)tsc.style.display='none';btn.className='btn-success btn-sm';btn.textContent='📦 Paketleme (Aktif)';await loadPaketleme();}
   else{pv.classList.remove('active');sc.style.display='';document.getElementById('siparisOzet').style.display='';if(tsc)tsc.style.display=_tamamlananDisplay;btn.className='btn-outline btn-sm';btn.textContent='📦 Paketleme';}
 }
-async function loadBantView(sk){
+let bantVeri=null,bantForm={},bantGecmis=false,_bantDeneNo=0;
+const bEl=id=>document.getElementById(id);
+const bKisa=t=>{const a=t.split('-');return parseInt(a[2])+' '+['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][a[1]-1];};
+const bYil=t=>bKisa(t)+' '+t.slice(0,4);
+const bGunEkle=(t,n)=>new Date(Date.parse(t+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+const bHaftaSonu=t=>[0,6].includes(new Date(t+'T00:00:00Z').getUTCDay());
+const bKoyu=r=>{if(!r)return false;const[x,y,z]=[1,3,5].map(i=>parseInt(r.slice(i,i+2),16));return x*0.299+y*0.587+z*0.114<120;};
+const bHat=id=>bantVeri.hatlar.find(h=>h.id===id);
+async function bantIste(yol,govde,yontem){
+  const r=await apiFetch('/api/siparisler/'+yol,govde===undefined?{}:{method:yontem||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(govde)});
+  const d=await r.json().catch(()=>({hata:'Sunucuya ulaşılamadı'}));
+  if(!r.ok){const e=new Error(d.hata||'Hata');e.veri=d;throw e;}
+  return d;
+}
+async function loadBantView(git){
+  const wrap=bEl('bantGridWrap'),sol=wrap.scrollLeft,ust=wrap.scrollTop,ilk=!bantVeri;
+  try{bantVeri=await bantIste('bant-json'+(bantGecmis?'?gecmis=1':''));}catch(e){showToast('❌ '+e.message);return;}
+  const v=bantVeri,bos=!v.hatlar.length;
+  bEl('bantEmptyMsg').style.display=bos?'block':'none';wrap.style.display=bos?'none':'';bEl('btnBantIndir').style.display=bos?'none':'';
+  bEl('btnBantGecmis').style.display=v.gecmisVar?'':'none';bEl('btnBantGecmis').textContent=bantGecmis?'Geçmişi gizle':'Geçmişi göster';
+  bEl('btnBantGeriAl').style.display=v.geriAl?'':'none';bEl('btnBantGeriAl').title=v.geriAl;
+  bantBekleyenCiz();if(bos)return;
+  bantGridCiz();
+  if(git)bantGit(git.bant,git.tarih);else if(ilk||wrap.dataset.gecmis!==String(bantGecmis))bantBuguneGit();else{wrap.scrollLeft=sol;wrap.scrollTop=ust;}
+  wrap.dataset.gecmis=String(bantGecmis);
+}
+function bantGridCiz(){
+  const v=bantVeri,kapali=new Set(v.kapali),hucre=new Map(),SATIR=20;
+  v.isler.forEach((is,i)=>is.gunler.forEach((g,j)=>{if(g.t>=v.baslangic)hucre.set(is.bant+'|'+g.t,{is,i,g,ilk:j===0||is.gunler[j-1].t<v.baslangic});}));
+  bEl('bantGridTable').querySelector('colgroup').innerHTML=v.hatlar.map(()=>'<col style="width:46px"><col style="width:330px"><col style="width:16px">').join('');
+  document.querySelector('#bantGridTable thead').innerHTML='<tr>'+v.hatlar.map(h=>'<th class="bt"></th><th class="bb" data-hat="'+h.id+'" title="Bant ayarı için tıklayın">'+esc(h.ad)+(h.gunluk?'<small>günde ~'+h.gunluk+' adet</small>':'')+'</th><th class="ba"></th>').join('')+'</tr>';
+  let html='';
+  for(let t=v.baslangic;t<=v.bitis;t=bGunEkle(t,1)){
+    const k=bHaftaSonu(t)||kapali.has(t),pzt=new Date(t+'T00:00:00Z').getUTCDay()===1;
+    html+='<tr data-t="'+t+'" class="'+(k?'kapali ':'')+(pzt?'hafta ':'')+(t===v.bugun?'bugun':'')+'">'+v.hatlar.map(h=>{
+      const x=hucre.get(h.id+'|'+t),tarih='<td class="bt" title="'+formatTarih(t)+(bHaftaSonu(t)?'':' · Tatil yapmak veya kaldırmak için tıklayın')+'">'+bKisa(t)+'</td>';
+      if(!x)return tarih+'<td class="bb" data-b="'+h.id+'"></td><td class="ba"></td>';
+      const{is,i,g,ilk}=x;let ic='';
+      if(g.n)ic+='<span class="bnot" title="'+escAttr(g.n)+'">not</span>';
+      ic+=esc(is.metin);
+      if(ilk){
+        if(is.gec)ic+='<span class="bgec" title="Dikim termin tarihinden sonra bitiyor">termin geçiyor</span>';
+        if(is.resimler.length){const satir=Math.round((Date.parse(is.bit)-Date.parse(t))/86400000)+1,boy=Math.max(2,Math.min(5,satir))*SATIR;
+          ic+='<span class="bres">'+is.resimler.map(r=>'<img loading="lazy" alt="" style="height:'+boy+'px" src="/uploads/'+encodeURIComponent(r)+'">').join('')+'</span>';}
+      }
+      return tarih+'<td class="bb dolu'+(bKoyu(g.r)?' koyu':'')+'" data-b="'+h.id+'" data-i="'+i+'" title="'+escAttr(is.metin+' · '+bKisa(is.bas)+' – '+bKisa(is.bit)+', '+is.isGunu+' iş günü')+'"'+(g.r&&!k?' style="background:'+escAttr(g.r)+'"':'')+'>'+ic+'</td><td class="ba"></td>';
+    }).join('')+'</tr>';
+  }
+  document.querySelector('#bantGridTable tbody').innerHTML=html;
+  if(bEl('bantArama').value)bantAra(bEl('bantArama').value,true);
+}
+bEl('bantGridTable').addEventListener('click',e=>{
+  const c=e.target.closest('td,th');if(!c)return;
+  if(c.dataset.hat)return bantHatAc(parseInt(c.dataset.hat));
+  const t=c.parentElement.dataset.t;if(!t)return;
+  if(c.classList.contains('bt'))return bantTatil(t);
+  if(!c.classList.contains('bb'))return;
+  if(c.dataset.i!==undefined)bantIsAc(bantVeri.isler[c.dataset.i]);else bantYeniAc({bant:parseInt(c.dataset.b),baslangic:t});
+});
+function bantGit(bant,tarih){
+  const wrap=bEl('bantGridWrap'),tr=wrap.querySelector('tr[data-t="'+tarih+'"]');if(!tr)return;
+  const td=bant?tr.querySelector('td.bb[data-b="'+bant+'"]'):null;
+  wrap.scrollTop=Math.max(0,tr.offsetTop-120);if(td)wrap.scrollLeft=Math.max(0,td.offsetLeft-60);
+  return td;
+}
+function bantBuguneGit(){if(bantVeri){bantGit(null,bantVeri.bugun);bEl('bantGridWrap').scrollLeft=0;}}
+function bantGecmisDegistir(){bantGecmis=!bantGecmis;loadBantView();}
+function bantAra(m,kaydirma){
+  const q=m.toLocaleLowerCase('tr').trim(),sonuc=bEl('bantAramaSonuc');document.querySelectorAll('#bantGridTable .bulundu').forEach(td=>td.classList.remove('bulundu'));
+  if(q.length<2||!bantVeri){sonuc.textContent='';return;}
+  const bulunan=bantVeri.isler.map((is,i)=>({is,i})).filter(x=>x.is.metin.toLocaleLowerCase('tr').includes(q));
+  bulunan.forEach(x=>document.querySelectorAll('#bantGridTable td[data-i="'+x.i+'"]').forEach(td=>td.classList.add('bulundu')));
+  sonuc.textContent=bulunan.length?bulunan.length+' iş':(bantVeri.gecmisVar&&!bantGecmis?'Bulunamadı, geçmişe de bakın':'Bulunamadı');
+  if(bulunan.length&&!kaydirma){const ilk=bulunan.sort((a,b)=>a.is.bas.localeCompare(b.is.bas)).find(x=>x.is.bit>=bantVeri.bugun)||bulunan[0];bantGit(ilk.is.bant,ilk.is.bas<bantVeri.baslangic?bantVeri.baslangic:ilk.is.bas);}
+}
+function bantBekleyenCiz(){
+  const v=bantVeri,k=bEl('bantBekleyen'),n=v.bekleyen.length;
+  k.style.display=v.hatlar.length&&(n||v.haric.length)?'':'none';
+  bEl('bantBekleyenBaslik').textContent=n?'Bantta olmayan '+n+' sipariş var':'Tüm siparişler bantta';
+  const resim=x=>x.gorsel?'<img alt="" loading="lazy" src="/uploads/'+encodeURIComponent(x.gorsel.split('/').pop())+'">':'<span class="bos"></span>';
+  const kim=x=>'<div class="kim"><strong>'+esc(x.model)+(x.renk?' · '+esc(x.renk):'')+'</strong><div class="alt">'+esc(x.musteri)+' · '+x.adet+' adet · '+(x.termin?'termin '+formatTarih(x.termin):'termin girilmemiş')+'</div></div>';
+  bEl('bantBekleyenListe').innerHTML=v.bekleyen.map((x,i)=>{
+    const o=x.oneri;let y='';
+    if(x.benzer)y+='<div class="uyari">Bu olabilir mi? '+esc(bHat(x.benzer.bant).ad)+', '+bKisa(x.benzer.baslangic)+' – '+bKisa(x.benzer.bitis)+': '+esc(x.benzer.metin)+'</div>';
+    if(o){
+      y+='<div>Öneri: <strong>'+esc(bHat(o.bant).ad)+'</strong>, '+(o.bitis?bYil(o.baslangic)+' – '+bYil(o.bitis)+' ('+o.gun+' iş günü)':bYil(o.baslangic)+' ilk boş gün')+'</div>';
+      const a=[];if(o.ayniModel)a.push('aynı model bu bantta dikildi');if(o.termineYetisir===true)a.push('termine yetişir');if(!o.bitis)a.push(x.adet?'bantın günlük adedi bilinmiyor':'sipariş adedi yok');
+      if(a.length)y+='<div class="alt">'+a.join(' · ')+'</div>';
+      if(o.termineYetisir===false)y+='<div class="uyari">Boş günlerde termine yetişmiyor. Yerleştir\'de tarihi öne alıp araya koyabilirsiniz.</div>';
+    }
+    return'<div class="satir" data-k="'+i+'">'+resim(x)+kim(x)+'<div class="oneri">'+y+'</div><div class="dugme">'+(x.benzer||o?'<button class="btn-outline btn-sm" data-is="goster">Yerini göster</button>':'')+'<button class="btn-primary btn-sm" data-is="yerlestir">Yerleştir</button><button class="btn-outline btn-sm" data-is="cikar" title="Zaten bantta ya da banta girmeyecek">'+(x.benzer?'Evet, bu':'Listeden çıkar')+'</button></div></div>';
+  }).join('')+(v.haric.length?'<details><summary style="padding:8px 12px;cursor:pointer;font-size:12px;color:#64748b;">Listeden çıkarılanlar ('+v.haric.length+')</summary>'+v.haric.map((x,i)=>'<div class="satir" data-h="'+i+'">'+resim(x)+kim(x)+'<button class="btn-outline btn-sm" data-is="geri">Listeye geri al</button></div>').join('')+'</details>':'');
+}
+bEl('bantBekleyenListe').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-is]');if(!d)return;const s=d.closest('.satir'),x=s.dataset.k!==undefined?bantVeri.bekleyen[s.dataset.k]:bantVeri.haric[s.dataset.h];
+  if(d.dataset.is==='yerlestir')return bantYeniAc({kalem:x,...(x.oneri||{})});
+  if(d.dataset.is==='goster'){const y=x.benzer||x.oneri,td=bantGit(y.bant,y.baslangic<bantVeri.baslangic?bantVeri.baslangic:y.baslangic);if(td){td.classList.add('secili');setTimeout(()=>td.classList.remove('secili'),2500);}else showToast('Bu tarih ekranda değil, Geçmişi göster\'i açın');return;}
+  try{await bantIste('bant-haric',{siparis_id:x.siparisId,renk:x.renk,haric:d.dataset.is==='cikar'});await loadBantView();}catch(err){showToast('❌ '+err.message);}
+});
+// --- yerleştirme / düzenleme penceresi ---
+function bantHatSecenek(sec){bEl('bfBant').innerHTML=bantVeri.hatlar.map(h=>'<option value="'+h.id+'"'+(h.id===sec?' selected':'')+'>'+esc(h.ad)+'</option>').join('');}
+function bantYeniAc({bant,baslangic,gun,kalem}){
+  bantForm={gunElle:false};bantHatSecenek(bant||bantVeri.hatlar[0].id);
+  bEl('bantModalBaslik').textContent='Banta yerleştir';bEl('bfSiparisKutu').style.display='';
+  bEl('bfSiparis').innerHTML='<option value="">Elle yaz</option>'+bantVeri.bekleyen.map((x,i)=>'<option value="'+i+'">'+esc([x.model,x.renk,x.adet+' adet',x.termin?formatTarih(x.termin):''].filter(Boolean).join(' · '))+'</option>').join('');
+  bEl('bfSiparis').value=kalem?String(bantVeri.bekleyen.indexOf(kalem)):'';
+  bEl('bfBas').value=baslangic||bantVeri.bugun;bEl('bfGun').value=gun||1;bEl('bfMetin').value='';bEl('bfNot').value='';bEl('bfKaydir').checked=false;bEl('bfTumRenk').checked=false;
+  bEl('bfSil').style.display='none';bEl('bfOneCekKutu').style.display='none';
+  const yakin=new Set(bantVeri.isler.filter(i=>i.bit>=bantVeri.bugun).map(i=>i.gunler[0].r));bEl('bfRenk').value=(bantVeri.palet.find(r=>!yakin.has(r))||bantVeri.palet[bantVeri.isler.length%bantVeri.palet.length]).toLowerCase();
+  bantSiparisDegisti();bEl('bantModal').classList.add('show');
+}
+function bantIsAc(is){
+  bantForm={eski:{bant:is.bant,baslangic:is.bas,metin:is.metin},gunElle:true};bantHatSecenek(is.bant);
+  bEl('bantModalBaslik').textContent='Bant işini düzenle';bEl('bfSiparisKutu').style.display='none';bEl('bfTumRenkKutu').style.display='none';
+  bEl('bfBas').value=is.bas;bEl('bfGun').value=Math.max(1,is.isGunu);bEl('bfMetin').value=is.metin;bEl('bfNot').value=[...new Set(is.gunler.map(g=>g.n).filter(Boolean))].join('\n');
+  bEl('bfRenk').value=(is.gunler[0].r||'#ffffff').toLowerCase();bEl('bfKaydir').checked=false;bEl('bfOneCek').checked=false;
+  bEl('bfSil').style.display='';bEl('bfOneCekKutu').style.display='';bantDene();bEl('bantModal').classList.add('show');
+}
+function bantModalKapat(){_bantDeneNo++;bEl('bantModal').classList.remove('show');}
+function bantSeciliKalem(){
+  const i=bEl('bfSiparis').value;if(i==='')return null;const x=bantVeri.bekleyen[i],es=bantVeri.bekleyen.filter(y=>y.siparisId===x.siparisId);
+  return es.length>1&&bEl('bfTumRenk').checked?{...x,renk:'',tum:es,adet:es.reduce((t,y)=>t+y.adet,0)}:{...x,es};
+}
+function bantSiparisDegisti(){
+  const x=bantSeciliKalem(),n=x?(x.tum||x.es).length:0;bEl('bfTumRenkKutu').style.display=n>1?'':'none';bEl('bfTumRenkYazi').textContent='Bu siparişin bekleyen '+n+' rengini birlikte yerleştir';
+  if(x)bEl('bfMetin').value=[x.model,x.renk?'- '+x.renk:'',x.adet?x.adet+' ADET':'',x.termin?formatTarih(x.termin):''].filter(Boolean).join(' ');
+  bantForm.gunElle=false;bantSureHesapla();bantDene();
+}
+function bantSureHesapla(){
+  if(bantForm.gunElle||bantForm.eski)return;const x=bantSeciliKalem(),h=bHat(parseInt(bEl('bfBant').value));
+  if(x&&x.adet&&h.gunluk)bEl('bfGun').value=Math.ceil(x.adet/h.gunluk);
+}
+function bantGovde(){
+  const x=bantForm.eski?null:bantSeciliKalem();
+  return{bant:parseInt(bEl('bfBant').value),baslangic:bEl('bfBas').value,gun:parseInt(bEl('bfGun').value),metin:bEl('bfMetin').value,renk:bEl('bfRenk').value,notlar:bEl('bfNot').value,kaydir:bEl('bfKaydir').checked,eski:bantForm.eski,
+    siparis_id:x?x.siparisId:0,siparis_renk:x?x.renk:''};
+}
+// Kaydetmeden önce sonucu gösterir: nerede biter, kaç iş kayar, hangi termin kaçar
+async function bantDene(){
+  const no=++_bantDeneNo,k=bEl('bfSonuc');await new Promise(r=>setTimeout(r,200));if(no!==_bantDeneNo)return;
+  let sinif='',m='',tamam=false;
   try{
-    const d=await apiFetch('/api/siparisler/bant-json').then(r=>r.json());
-    if(d.hata){document.getElementById('bantEmptyMsg').style.display='block';document.getElementById('bantGridTable').parentElement.style.display='none';document.getElementById('bantInfo').textContent=d.hata;return;}
-    document.getElementById('bantEmptyMsg').style.display='none';document.getElementById('bantGridTable').parentElement.style.display='';
-    document.getElementById('bantInfo').textContent=d.satirlar.length+' satır × '+d.basliklar.length+' sütun';
-    const bosSet=new Set(d.bosSutunlar||[]),tarihSet=new Set(d.tarihSutunlar||[]);
-    document.querySelector('#bantGridTable thead').innerHTML='<tr>'+d.basliklar.map((h,ci)=>'<th>'+esc(String(h).substring(0,25))+'</th>').join('')+'</tr>';
-    const tbody=document.querySelector('#bantGridTable tbody');
-    tbody.innerHTML=d.satirlar.map((satir,ri)=>{
-      const ts=satir[0];let hf=false;if(ts){const dt=new Date(ts);hf=(dt.getDay()===0||dt.getDay()===6);}
-      return'<tr style="'+(hf?'background:#1a1a2e;height:10px;line-height:10px;':'')+'">'+satir.map((val)=>{const v=val?esc(String(val).substring(0,60)):'';return'<td>'+(v||'<span class="empty-cell">·</span>')+'</td>';}).join('')+'</tr>';
-    }).join('');
-    tbody.querySelectorAll('tr').forEach(tr=>{if(tr.style.background.includes('26,26,46')||tr.style.background==='#1a1a2e'){tr.querySelectorAll('td').forEach(td=>td.style.color='#64748b');const f=tr.querySelector('td:first-child');if(f){f.style.background='#1a1a2e';f.style.color='#64748b';}}});
-    document.querySelectorAll('#bantGridTable th, #bantGridTable td').forEach(td=>{
-      const col=td.cellIndex+1;
-      if(bosSet.has(col)){td.style.width='18px';td.style.minWidth='18px';td.style.maxWidth='18px';td.style.background='#1a1a2e';td.style.padding='0';td.innerHTML='';}
-      else if(tarihSet.has(col)&&col>1){td.style.width='60px';td.style.minWidth='60px';td.style.maxWidth='60px';td.style.fontSize='10px';td.style.padding='2px 3px';}
-    });
-    const atamalar=d.atamalar||{},spanMap={};
-    Object.entries(atamalar).forEach(([k,v])=>{if(!v.urun)return;const s=v.sure||1;if(s<=1)return;const[p0,p1]=k.split('-').map(Number);for(let i=1;i<s;i++){const nk=(p0+i)+'-'+p1;if(!atamalar[nk]||!atamalar[nk].urun)spanMap[nk]={kaynakKey:k,atama:v};}});
-    tbody.querySelectorAll('td').forEach(td=>{
-      const col=td.cellIndex+1,row=td.parentElement.rowIndex;
-      if(col===1||bosSet.has(col)||tarihSet.has(col))return;
-      const tv=td.parentElement.querySelector('td:first-child')?.textContent||'';
-      const dt=new Date(tv);if(isNaN(dt.getTime())||dt.getDay()===0||dt.getDay()===6)return;
-      const key=row+'-'+col,si=spanMap[key];
-      if(si){td.textContent=si.atama.urun||'';td.style.background=si.atama.hucreRenk||'#dbeafe';td.style.fontWeight='700';td.style.fontSize='9px';td.style.cursor='pointer';td.title=si.atama.urun+' - Tıkla değiştir';td.addEventListener('click',function(e){e.stopPropagation();openBantSiparisModal(si.kaynakKey,td);});return;}
-      if(atamalar[key]&&atamalar[key].urun){const a=atamalar[key];td.textContent=a.urun||'';td.style.background=a.hucreRenk||'#dbeafe';td.style.fontWeight='700';td.style.fontSize='9px';td.style.cursor='pointer';td.title='#'+a.siparis_id;}
-      else{td.style.cursor='pointer';td.title='Tıkla sipariş seç';}
-      td.addEventListener('click',function(e){e.stopPropagation();openBantSiparisModal(key,td);});
-    });
-    window._bantAtamalar=atamalar;window._bantSiparisList=null;
-    if(sk){setTimeout(()=>{const[r,c]=sk.split('-').map(Number);const tr=tbody.querySelectorAll('tr')[r-1];if(tr){const td=tr.querySelectorAll('td')[c-1];if(td)td.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});}},150);}
-  }catch(e){document.getElementById('bantInfo').textContent='Hata: '+e.message;}
+    const s=await bantIste('bant-yerlestir',{...bantGovde(),deneme:true});tamam=true;m='Bitiş: '+bYil(s.bitis)+'.';
+    if(s.kayan)m+=' Sonraki işlerden '+s.kayan+' gün ileri kayacak.';
+    if(s.kendisiGec){m+=' Bu iş termininden sonra bitiyor.';sinif='uyari';}
+    if(s.yeniGec.length){m+=' Kayma yüzünden termini geçecekler: '+s.yeniGec.map(y=>y.metin+' (bitiş '+bKisa(y.bitis)+')').join('; ')+'.';sinif='uyari';}
+  }catch(e){m=e.message;sinif='hata';if(e.veri&&e.veri.dolu)m+=': '+[...new Set(e.veri.dolu.map(d=>d.metin))].join('; ')+'. Başka tarih seçin ya da araya almayı işaretleyin.';}
+  if(no!==_bantDeneNo)return;k.className='tam bant-sonuc '+sinif;k.textContent=m;bEl('bfKaydet').disabled=!tamam;
 }
-function bantExcelYukle(file){if(!file)return;const fd=new FormData();fd.append('excel',file);apiFetch('/api/siparisler/bant-excel',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{showToast('✅ '+d.mesaj);loadBantView();}).catch(()=>showToast('❌ Hata'));document.getElementById('bantExcelUpload').value='';}
-function bantExcelIndir(){excelIndir('/api/siparisler/bant-excel');}
-async function openBantSiparisModal(key,td){
-  if(!window._bantSiparisList)window._bantSiparisList=await apiFetch('/api/siparisler').then(r=>r.json());
-  if(!window._secenekRenkler){try{window._secenekRenkler=await apiFetch('/api/siparisler/bant-secenek-renk').then(r=>r.json());}catch(e){window._secenekRenkler={};}}
-  window._bantSeciliKey=key;window._bantSeciliTd=td;document.getElementById('bantSiparisSearch').value='';
-  const ma=window._bantAtamalar[key];
-  document.getElementById('btnBantSecimiSil').style.display=ma?'':'none';
-  renderBantSiparisList(window._bantSiparisList);document.getElementById('bantSiparisModal').classList.add('show');
+async function bantKaydet(){
+  const g=bantGovde(),d=bEl('bfKaydet');d.disabled=true;
+  try{await bantIste('bant-yerlestir',g);bantModalKapat();showToast('✅ Bant güncellendi');await loadBantView({bant:g.bant,tarih:g.baslangic});}catch(e){showToast('❌ '+e.message);}
+  d.disabled=false;
 }
-function closeBantSiparisModal(){document.getElementById('bantSiparisModal').classList.remove('show');}
-async function bantSatirEkle(){
-  const adet=parseInt(prompt('Kaç satır eklensin?'))||0;
-  if(adet<1)return;
-  const key=window._bantSeciliKey,parts=key.split('-'),row=parseInt(parts[0]),kolon=parseInt(parts[1]);
-  const res=await apiFetch('/api/siparisler/bant-satir-ekle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({satir:row,adet,kolon})});
-  if(res.ok){showToast('✅ '+adet+' satır eklendi');await loadBantView(key);}
-  else{const e=await res.json();showToast('❌ '+(e.hata||'Hata'));}
+async function bantIsSil(){
+  if(!confirm('"'+bantForm.eski.metin+'" banttan silinsin mi?'))return;
+  try{await bantIste('bant-sil',{...bantForm.eski,onecek:bEl('bfOneCek').checked});bantModalKapat();showToast('Silindi');await loadBantView();}catch(e){showToast('❌ '+e.message);}
 }
-async function bantSatirSil(){
-  const adet=parseInt(prompt('Kaç satır silinsin?'))||0;
-  if(adet<1)return;
-  const key=window._bantSeciliKey,parts=key.split('-'),row=parseInt(parts[0]),kolon=parseInt(parts[1]);
-  const res=await apiFetch('/api/siparisler/bant-satir-sil',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({satir:row,adet,kolon})});
-  if(res.ok){showToast('🗑 '+adet+' satır silindi');await loadBantView(key);}
-  else{const e=await res.json();showToast('❌ '+(e.hata||'Hata'));}
+async function bantTatil(t){
+  if(bHaftaSonu(t))return;const acik=!bantVeri.kapali.includes(t);
+  if(!confirm(acik?formatTarih(t)+' tatil yapılsın mı? O günkü işler ileri kayar.':formatTarih(t)+' yeniden iş günü olsun mu? İşler yerinde kalır.'))return;
+  try{await bantIste('bant-tatil',{tarih:t,kapali:acik});await loadBantView();}catch(e){showToast('❌ '+e.message);}
 }
-function bantAra(m){
-  const q=m.toLowerCase().trim();document.querySelectorAll('#bantGridTable td').forEach(td=>td.style.outline='');
-  if(!q||q.length<2){document.getElementById('bantAramaSonuc').textContent='';return;}
-  let n=0,f=null;document.querySelectorAll('#bantGridTable td').forEach(td=>{if((td.textContent||'').toLowerCase().includes(q)){td.style.outline='3px solid #ef4444';td.style.outlineOffset='-3px';n++;if(!f)f=td;}});
-  document.getElementById('bantAramaSonuc').textContent=n>0?n+' eşleşme':'Bulunamadı';if(f)f.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+function bantHatAc(id){
+  const h=bHat(id);bantForm={hat:id};bEl('bhAd').value=h.ad;bEl('bhAdet').value=h.gunluk_adet||'';bEl('bhAdet').placeholder=h.gunluk||'';
+  bEl('bhAciklama').textContent='Boş bırakırsanız plandaki son işlerden hesaplanır'+(!h.gunluk_adet&&h.gunluk?' (şu an ~'+h.gunluk+').':'.');bEl('bantHatModal').classList.add('show');
 }
-function filterBantSiparis(){const q=document.getElementById('bantSiparisSearch').value.toLowerCase();renderBantSiparisList(window._bantSiparisList.filter(s=>(s.urun_aciklamasi||'').toLowerCase().includes(q)||(s.musteri_adi||'').toLowerCase().includes(q)||(s.renk||'').toLowerCase().includes(q)));}
-function renderBantSiparisList(list){
-  const c=document.getElementById('bantSiparisList'),items=[];
-  list.slice(0,100).forEach(s=>{const rd=[];try{const d=JSON.parse(s.renk_detay||'[]');if(Array.isArray(d))rd.push(...d);}catch(e){}if(rd.length>0)rd.forEach(r=>items.push({s,r}));else items.push({s,r:null});});
-  c.innerHTML=items.map((item,idx)=>{const{s,r}=item;let e=s.urun_aciklamasi||'';if(r)e+='-'+r.renk+'-'+r.adet+'ad';else e+='-'+(s.miktar||0)+'ad';if(s.termin)e+='-'+formatTarih(s.termin);const sk=s.id+'_'+(r?r.renk:'main'),kr=(window._secenekRenkler&&window._secenekRenkler[sk])||'#dbeafe';
-    return'<div data-sid="'+s.id+'" data-e="'+esc(e)+'" data-r="'+esc(r?r.renk:(s.renk||''))+'" data-a="'+(r?r.adet:(s.miktar||0))+'" data-sk="'+sk+'" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:8px;cursor:pointer;"><div style="flex:1;"><strong>'+esc(e)+'</strong><div style="font-size:11px;color:#64748b;">'+esc(s.musteri_adi)+' · '+esc(s.firma_adi)+' · #'+s.id+'</div></div><input type="color" id="rc_'+idx+'" value="'+kr+'" style="width:28px;height:24px;border:none;cursor:pointer;flex-shrink:0;" onclick="event.stopPropagation()"></div>';
-  }).join('')||'<div style="padding:16px;text-align:center;color:#94a3b8;">Sonuç bulunamadı</div>';
-  c.querySelectorAll('[data-sid]').forEach((row,i)=>{row.addEventListener('click',function(){const sid=parseInt(this.dataset.sid),e=this.dataset.e,r=this.dataset.r,a=parseInt(this.dataset.a)||0,sk=this.dataset.sk,ri=document.getElementById('rc_'+i),rv=ri?ri.value:'#dbeafe';apiFetch('/api/siparisler/bant-secenek-renk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:sk,renk:rv})});window._secenekRenkler[sk]=rv;bantSiparisSec(sid,e,r,a,rv);});});
+async function bantHatKaydet(){
+  try{await bantIste('bant-hat/'+bantForm.hat,{ad:bEl('bhAd').value,gunluk_adet:bEl('bhAdet').value},'PUT');bEl('bantHatModal').classList.remove('show');await loadBantView();}catch(e){showToast('❌ '+e.message);}
 }
-async function bantSiparisSec(sid,e,r,a,hr){const key=window._bantSeciliKey;await apiFetch('/api/siparisler/bant-atama',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,siparis_id:sid,urun:e,renk:r||'',adet:a||0,termin:'',hucreRenk:hr||'#dbeafe',sure:0})});window._bantAtamalar=await apiFetch('/api/siparisler/bant-atama').then(r=>r.json());await loadBantView(key);closeBantSiparisModal();}
-async function bantSecimiSil(){const key=window._bantSeciliKey;await apiFetch('/api/siparisler/bant-atama',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});window._bantAtamalar=await apiFetch('/api/siparisler/bant-atama').then(r=>r.json());await loadBantView(key);closeBantSiparisModal();}
-document.getElementById('bantSiparisModal').addEventListener('click',function(e){if(e.target===this)closeBantSiparisModal();});
+async function bantGeriAl(){
+  if(!confirm('Son işlem geri alınsın mı?\n'+bantVeri.geriAl))return;
+  try{await bantIste('bant-geri-al',{});showToast('Geri alındı');await loadBantView();}catch(e){showToast('❌ '+e.message);}
+}
+async function bantExcelYukle(file){
+  bEl('bantExcelUpload').value='';if(!file)return;
+  const fd=new FormData();fd.append('excel',file);
+  if(bantVeri&&bantVeri.hatlar.length&&!confirm('Ekrandaki plan bu Excel\'deki planla değiştirilsin mi? Geri al ile eski plana dönebilirsiniz.'))return;
+  const d=bEl('btnBantYukle');d.disabled=true;d.textContent='Yükleniyor...';
+  try{const r=await apiFetch('/api/siparisler/bant-excel',{method:'POST',body:fd}),j=await r.json().catch(()=>({}));if(!r.ok)alert(j.hata||'Excel yüklenemedi');else{showToast('✅ '+j.mesaj);bantVeri=null;await loadBantView();}}catch(e){alert('Excel yüklenemedi: '+e.message);}
+  d.disabled=false;d.textContent='📤 Excel yükle';
+}
+async function bantExcelIndir(){const d=bEl('btnBantIndir');d.disabled=true;await excelIndir('/api/siparisler/bant-excel');d.disabled=false;}
+bEl('bantModal').addEventListener('click',e=>{if(e.target===bEl('bantModal'))bantModalKapat();});
 
 // ==============================
 // ÖDEME PLANI
